@@ -64,4 +64,47 @@ const initTransporter = async () => {
   return transporter;
 };
 
-module.exports = { initTransporter };
+const sendEmail = async ({ to, subject, html, text }) => {
+  const mailer = await initTransporter();
+  const from = process.env.EMAIL_FROM || '"NEXVAULT Administration" <noreply@nexvault.internal>';
+
+  const mailOptions = {
+    from,
+    to,
+    subject,
+    text: text || html.replace(/<[^>]*>/g, ''),
+    html
+  };
+
+  const info = await mailer.sendMail(mailOptions);
+  let previewUrl = null;
+
+  if (isEthereal && nodemailer.getTestMessageUrl) {
+    previewUrl = nodemailer.getTestMessageUrl(info);
+    if (previewUrl) {
+      console.log(`==================================================`);
+      console.log(`[SMTP Email Sent] To: ${to}`);
+      console.log(`[SMTP Email Subject]: ${subject}`);
+      console.log(`[SMTP Preview Link]: ${previewUrl}`);
+      console.log(`==================================================`);
+    }
+  } else {
+    console.log(`==================================================`);
+    console.log(`[SMTP Email Sent via Transport]`);
+    console.log(`  To:      ${to}`);
+    console.log(`  Subject: ${subject}`);
+    console.log(`  From:    ${from}`);
+    if (info.message) {
+      const parsed = JSON.parse(info.message);
+      console.log(`  Preview Content (first 100 chars): ${parsed.text ? parsed.text.slice(0, 100).replace(/\s+/g, ' ') : ''}...`);
+    }
+    console.log(`==================================================`);
+  }
+
+  return { info, previewUrl };
+};
+
+module.exports = {
+  initTransporter,
+  sendEmail
+};
