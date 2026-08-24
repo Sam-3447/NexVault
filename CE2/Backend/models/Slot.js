@@ -150,3 +150,90 @@ const slotSchema = new mongoose.Schema(
 // Compound index to guarantee uniqueness of slot per warehouse
 slotSchema.index({ warehouseId: 1, slotId: 1 }, { unique: true });
 
+// Auto-recovery hook: Guarantee rackId, rackName, bay, level, maxVolume, maxWeight are NEVER missing
+slotSchema.pre('validate', function () {
+  if (this.slotId) {
+    const parts = this.slotId.split('-');
+    if (!this.rackId) {
+      this.rackId = parts[0] ? parts[0].toUpperCase() : 'A';
+    }
+    if (!this.bay && parts[1]) {
+      this.bay = Number(parts[1]) || 1;
+    }
+    if (!this.level && parts[2]) {
+      this.level = Number(parts[2]) || 1;
+    }
+  }
+  if (!this.rackName && this.rackId) {
+    this.rackName = `Rack ${this.rackId}`;
+  }
+  if (!this.maxVolume) {
+    this.maxVolume = (this.rackId >= 'E') ? 1300 : 800;
+  }
+  if (!this.maxWeight) {
+    this.maxWeight = (this.rackId >= 'E') ? 800 : 400;
+  }
+});
+
+// Auto-recalculate currentVolume, currentWeight, and status before saving
+slotSchema.pre('save', function () {
+  if (Array.isArray(this.units)) {
+    this.currentVolume = Number(
+      this.units.reduce((acc, u) => acc + (u.volume || 0), 0).toFixed(2)
+    );
+    this.currentWeight = Number(
+      this.units.reduce((acc, u) => acc + (u.weight || 0), 0).toFixed(2)
+    );
+
+    const fillRatio = this.maxVolume > 0 ? this.currentVolume / this.maxVolume : 0;
+    if (this.units.length === 0) {
+      this.status = 'vacant';
+    } else if (fillRatio >= 0.85) {
+      this.status = 'congested';
+    } else {
+      this.status = 'occupied';
+    }
+  }
+});
+
+// Helper virtuals
+slotSchema.virtual('freeVolume').get(function () {
+  const used = this.currentVolume || (this.units && this.units.length ? this.units.reduce((acc, u) => acc + (u.volume || 0), 0) : 0);
+  return Math.max(0, Number((this.maxVolume - used).toFixed(2)));
+});
+
+slotSchema.virtual('freeWeight').get(function () {
+  const used = this.currentWeight || (this.units && this.units.length ? this.units.reduce((acc, u) => acc + (u.weight || 0), 0) : 0);
+  return Math.max(0, Number((this.maxWeight - used).toFixed(2)));
+});
+
+slotSchema.virtual('fillPercentage').get(function () {
+  if (!this.maxVolume) return 0;
+  const used = this.currentVolume || (this.units && this.units.length ? this.units.reduce((acc, u) => acc + (u.volume || 0), 0) : 0);
+  return Math.min(100, Math.round((used / this.maxVolume) * 100));
+});
+
+// Instance method to check if slot accepts a given unit
+slotSchema.methods.acceptsUnit = function (unit) {
+  if (unit.volume > this.maxVolume) {
+    return { ok: false, reason: 'Unit is larger than the slot capacity' };
+  }
+  if ((this.currentVolume || 0) + unit.volume > this.maxVolume) {
+    return { ok: false, reason: 'Not enough volume space left' };
+  }
+  if ((this.currentWeight || 0) + unit.weight > this.maxWeight) {
+    return { ok: false, reason: 'Would exceed the slot weight limit' };
+  }
+  const hasFragile = this.units.some(u => u.fragile);
+  if (hasFragile) {
+    return { ok: false, reason: 'Slot holds a fragile unit' };
+  }
+  if (unit.fragile && this.units.length > 0) {
+    return { ok: false, reason: 'Fragile unit needs an empty slot' };
+  }
+  return { ok: true };
+};
+
+const Slot = mongoose.model('Slot', slotSchema);
+
+module.exports = Slot;
