@@ -62,3 +62,33 @@ const sendMail = async ({ to, subject, html, text }) => {
     };
   }
 };
+/**
+ * 1. Send Registration Received Confirmation (called in authController.js)
+ */
+const sendRegistrationReceivedEmail = async ({ to, companyName, contactName, reference }) => {
+  const siteUrl = process.env.FRONTEND_URL || 'https://nexvault-warehouse.vercel.app';
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; padding: 30px; color: #f8fafc;">
+      <div style="max-width: 540px; margin: 0 auto; background: #1e293b; border-radius: 8px; padding: 30px; border: 1px solid #334155;">
+        <h2 style="color: #38bdf8; margin-top: 0;">NEXVAULT Application Received</h2>
+        <p>Hello <strong>${contactName || 'Team'}</strong>,</p>
+        <p>We received your registration request for <strong>${companyName}</strong>.</p>
+        <div style="background: #0f172a; border-left: 4px solid #38bdf8; padding: 12px 16px; margin: 20px 0;">
+          <p style="margin: 0; font-size: 13px; color: #94a3b8;">Tracking Reference ID:</p>
+          <p style="margin: 5px 0 0; font-family: monospace; font-size: 16px; font-weight: bold; color: #38bdf8;">${reference}</p>
+        </div>
+        <p style="font-size: 14px; color: #94a3b8;">Our Platform Administration team will review your warehouse profile. You will receive an email as soon as your account is approved.</p>
+        <div style="margin-top: 25px; padding-top: 15px; border-top: 1px solid #334155; font-size: 12px; color: #64748b;">
+          NEXVAULT B2B Automated Notification
+        </div>
+      </div>
+    </div>
+  `;
+
+  return sendMail({
+    to,
+    subject: `[NEXVAULT] Registration Received — ${reference}`,
+    html
+  });
+};
