@@ -72,3 +72,21 @@ const companySchema = new mongoose.Schema(
   }
 );
 
+// Hash password before saving
+companySchema.pre('save', async function () {
+  if (!this.password || !this.isModified('password')) {
+    return;
+  }
+  const salt = await bcrypt.genSalt(10);
+  this.password = await bcrypt.hash(this.password, salt);
+});
+
+// Compare password helper
+companySchema.methods.comparePassword = async function (candidatePassword) {
+  if (!this.password) return false;
+  return bcrypt.compare(candidatePassword, this.password);
+};
+
+const Company = mongoose.model('Company', companySchema);
+
+module.exports = Company;
