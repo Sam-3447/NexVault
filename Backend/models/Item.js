@@ -80,3 +80,13 @@ const itemSchema = new mongoose.Schema(
   }
 );
 
+// Auto-calculate volume in litres before saving: (L * W * H) / 1000
+itemSchema.pre('validate', function () {
+  if (this.length && this.width && this.height) {
+    this.volume = Number(((this.length * this.width * this.height) / 1000).toFixed(2));
+  }
+});
+
+const Item = mongoose.model('Item', itemSchema);
+
+module.exports = Item;
