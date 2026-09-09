@@ -90,3 +90,82 @@ const register = async (req, res, next) => {
     next(error);
   }
 };
+
+/**
+ * @route   POST /api/auth/login
+ * @desc    Authenticate user and get JWT token
+ * @access  Public
+ */
+const login = async (req, res, next) => {
+  try {
+    const { email, password, role = 'company-admin' } = req.body;
+
+    if (!email || !password) {
+      return res.status(400).json({
+        success: false,
+        message: 'Please provide both email and password.'
+      });
+    }
+
+    const emailNormalized = email.trim().toLowerCase();
+
+    const adminEmail = (process.env.PLATFORM_ADMIN_EMAIL || 'admin@nexvault.internal').toLowerCase();
+    const adminPass = process.env.PLATFORM_ADMIN_PASSWORD || 'nexvault2026';
+
+    // 1. Platform Admin login (matches email or role)
+    if (role === 'platform-admin' || emailNormalized === adminEmail) {
+      if (emailNormalized === adminEmail && password === adminPass) {
+        const token = generateToken({
+          role: 'platform-admin',
+          email: adminEmail,
+          company: 'NEXVAULT'
+        });
+
+        return res.json({
+          success: true,
+          token,
+          user: {
+            role: 'platform-admin',
+            email: adminEmail,
+            company: 'NEXVAULT'
+          }
+        });
+      }
+
+      return res.status(401).json({
+        success: false,
+        message: 'That is not a valid platform admin login.'
+      });
+    }
+
+    // 2. Company accounts (company-admin & supervisor)
+    const company = await Company.findOne({ email: emailNormalized });
+    if (!company) {
+      return res.status(404).json({
+        success: false,
+        message: 'No company is registered with that email address.'
+      });
+    }
+
+    const isMatch = await company.comparePassword(password);
+    if (!isMatch) {
+      return res.status(401).json({
+        success: false,
+        message: 'That password does not match this company account.'
+      });
+    }
+
+    if (company.status === 'pending') {
+      return res.status(403).json({
+        success: false,
+        message: 'This registration is still awaiting approval. We will be in touch soon.'
+      });
+    }
+
+    if (company.status === 'rejected') {
+      return res.status(403).json({
+        success: false,
+        message: 'This registration was declined by the platform administrator.'
+      });
+    }
+
