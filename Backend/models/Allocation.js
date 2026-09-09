@@ -187,3 +187,32 @@ const allocationSchema = new mongoose.Schema(
   }
 );
 
+// Auto-derive summary totals before saving
+allocationSchema.pre('validate', function () {
+  const placed = this.placedUnits ? this.placedUnits.length : 0;
+  const rejected = this.rejectedUnits ? this.rejectedUnits.length : 0;
+  const requested = (this.batchInput && this.batchInput.quantity) || (placed + rejected);
+
+  this.summary = this.summary || {};
+  this.summary.requestedQty = requested;
+  this.summary.placedQty = placed;
+  this.summary.rejectedQty = rejected;
+  this.summary.totalVolumePlaced = Number(
+    (this.placedUnits || []).reduce((acc, u) => acc + (u.volume || 0), 0).toFixed(2)
+  );
+  this.summary.totalWeightPlaced = Number(
+    (this.placedUnits || []).reduce((acc, u) => acc + (u.weight || 0), 0).toFixed(2)
+  );
+
+  if (placed === requested) {
+    this.summary.status = 'full';
+  } else if (placed > 0) {
+    this.summary.status = 'partial';
+  } else {
+    this.summary.status = 'failed';
+  }
+});
+
+const Allocation = mongoose.model('Allocation', allocationSchema);
+
+module.exports = Allocation;
