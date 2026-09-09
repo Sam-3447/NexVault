@@ -169,3 +169,75 @@ const login = async (req, res, next) => {
       });
     }
 
+    // Approved account
+    const token = generateToken({
+      id: company._id,
+      role,
+      email: company.email,
+      companyName: company.name
+    });
+
+    return res.json({
+      success: true,
+      token,
+      user: {
+        id: company._id,
+        role,
+        email: company.email,
+        company: company.name,
+        warehouses: company.warehouses || []
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @route   GET /api/auth/me
+ * @desc    Get current user profile
+ * @access  Private (JWT protected)
+ */
+const getMe = async (req, res) => {
+  return res.json({
+    success: true,
+    user: req.user
+  });
+};
+
+/**
+ * @route   POST /api/auth/google
+ * @desc    Verify Google ID token and log in or auto-register company
+ * @access  Public
+ */
+const googleAuth = async (req, res, next) => {
+  try {
+    const { credential, role = 'company-admin', requestedWarehouses = 1, companyName } = req.body;
+
+    if (!credential) {
+      return res.status(400).json({
+        success: false,
+        message: 'Google credential token is required.'
+      });
+    }
+
+    const clientId = process.env.GOOGLE_CLIENT_ID;
+    let payload = null;
+
+    try {
+      const ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: clientId || undefined
+      });
+      payload = ticket.getPayload();
+    } catch (err) {
+      console.warn('[Google Auth Token Verification Error]:', err.message);
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid or expired Google authentication token.'
+      });
+    }
+
+    const { email, sub: googleId, name, picture } = payload;
+    const emailNormalized = email.trim().toLowerCase();
+
