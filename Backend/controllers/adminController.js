@@ -66,3 +66,78 @@ const decideCompany = async (req, res, next) => {
     company.decidedAt = new Date();
     if (reason) company.decisionNote = reason;
 
+    // Auto-generate requested warehouses upon approval if company has none yet
+    if (decision === 'approved' && (!company.warehouses || company.warehouses.length === 0)) {
+      const count = Math.max(1, Math.min(10, company.requestedWarehouses || 1));
+      const cleanPrefix = company.name.replace(/[^a-zA-Z]/g, '').slice(0, 3).toUpperCase() || 'FAC';
+      const defaultHubs = [
+        { city: 'Central Hub', zone: 'Primary Distribution' },
+        { city: 'North Depot', zone: 'Regional Inbound' },
+        { city: 'South Terminal', zone: 'Fulfillment Center' },
+        { city: 'East Gateway', zone: 'Cross-dock Facility' },
+        { city: 'West Yard', zone: 'Overrun Storage' },
+        { city: 'Metro Depot', zone: 'Fast Pick Facility' },
+        { city: 'Express Center', zone: 'Parcel Terminal' },
+        { city: 'Logistics Park', zone: 'Bulk Overrun' },
+        { city: 'City Station', zone: 'Urban Logistics' },
+        { city: 'Airport Terminal', zone: 'Air Cargo Transfer' }
+      ];
+
+      const newWarehouses = [];
+      const slotsToCreate = [];
+
+      for (let i = 1; i <= count; i++) {
+        const whId = `WH-${cleanPrefix}${i}`;
+        const hubInfo = defaultHubs[i - 1] || { city: `Facility ${i}`, zone: 'General Storage' };
+        const whName = `${company.name} — ${hubInfo.city}`;
+        const passcode = String(1100 + i);
+
+        newWarehouses.push({
+          id: whId,
+          name: whName,
+          city: hubInfo.city,
+          passcode,
+          slots: 32
+        });
+
+        // 4 racks (A, B, C, D) × 4 bays × 2 levels = 32 slots per warehouse
+        const rackPlan = [
+          { id: 'A', name: 'Rack A', zone: 'Fast-pick', distanceFromDock: 1, maxVolume: 800, maxWeight: 400 },
+          { id: 'B', name: 'Rack B', zone: 'Outbound stage', distanceFromDock: 2, maxVolume: 800, maxWeight: 400 },
+          { id: 'C', name: 'Rack C', zone: 'General store', distanceFromDock: 3, maxVolume: 1200, maxWeight: 700 },
+          { id: 'D', name: 'Rack D', zone: 'Reserve cage', distanceFromDock: 4, maxVolume: 1400, maxWeight: 900 }
+        ];
+
+        for (const r of rackPlan) {
+          for (let bay = 1; bay <= 4; bay++) {
+            for (let level = 1; level <= 2; level++) {
+              slotsToCreate.push({
+                slotId: `${r.id}-${String(bay).padStart(2, '0')}-${level}`,
+                warehouseId: whId,
+                rackId: r.id,
+                rackName: r.name,
+                zone: r.zone,
+                bay,
+                level,
+                distanceFromDock: r.distanceFromDock,
+                maxVolume: r.maxVolume,
+                maxWeight: r.maxWeight,
+                currentVolume: 0,
+                currentWeight: 0,
+                status: 'vacant',
+                units: []
+              });
+            }
+          }
+        }
+      }
+
+      company.warehouses = newWarehouses;
+      if (slotsToCreate.length > 0) {
+        await Slot.deleteMany({ warehouseId: { $in: newWarehouses.map(w => w.id) } });
+        await Slot.insertMany(slotsToCreate);
+      }
+    }
+
+    await company.save();
+
