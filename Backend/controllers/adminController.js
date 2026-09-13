@@ -141,3 +141,70 @@ const decideCompany = async (req, res, next) => {
 
     await company.save();
 
+    // Trigger SMTP email sending
+    let emailResult = null;
+    try {
+      const appUrl = process.env.FRONTEND_URL || 'https://nexvault-warehouse.vercel.app';
+
+      if (decision === 'approved') {
+        emailResult = await sendApprovalEmail({
+          to: company.email,
+          companyName: company.name,
+          contactName: company.contact,
+          appUrl
+        });
+      } else {
+        emailResult = await sendRejectionEmail({
+          to: company.email,
+          companyName: company.name,
+          contactName: company.contact,
+          reason
+        });
+      }
+    } catch (emailErr) {
+      console.error('[SMTP Send Error]', emailErr);
+    }
+
+    return res.json({
+      success: true,
+      message: `Company registration has been ${decision}. Notification email sent via SMTP.`,
+      company: {
+        id: company._id,
+        name: company.name,
+        email: company.email,
+        status: company.status,
+        decidedAt: company.decidedAt,
+        decisionNote: company.decisionNote
+      },
+      emailSent: Boolean(emailResult && emailResult.success),
+      emailError: emailResult && !emailResult.success ? emailResult.error : null,
+      previewUrl: emailResult && emailResult.previewUrl ? emailResult.previewUrl : null
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @route   GET /api/admin/stats
+ * @desc    Get summary statistics for platform console
+ * @access  Platform Admin
+ */
+const getPlatformStats = async (req, res, next) => {
+  try {
+    const totalCompanies = await Company.countDocuments();
+    const pendingCompanies = await Company.countDocuments({ status: 'pending' });
+    const approvedCompanies = await Company.countDocuments({ status: 'approved' });
+
+    return res.json({
+      success: true,
+      stats: {
+        totalCompanies,
+        pendingCompanies,
+        approvedCompanies
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
