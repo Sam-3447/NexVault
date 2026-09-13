@@ -241,3 +241,81 @@ const googleAuth = async (req, res, next) => {
     const { email, sub: googleId, name, picture } = payload;
     const emailNormalized = email.trim().toLowerCase();
 
+    // Disallow Google sign-in for platform admin (must use email & password)
+    const adminEmail = (process.env.PLATFORM_ADMIN_EMAIL || 'admin@nexvault.internal').toLowerCase();
+    if (role === 'platform-admin' || emailNormalized === adminEmail || (process.env.ADMIN_EMAIL && emailNormalized === process.env.ADMIN_EMAIL.toLowerCase())) {
+      return res.status(403).json({
+        success: false,
+        message: 'Sign in with Google is disabled for Platform Admin. Please sign in with email and password.'
+      });
+    }
+
+    // Look for existing company by email or googleId
+    let company = await Company.findOne({
+      $or: [{ email: emailNormalized }, { googleId }]
+    });
+
+    if (company) {
+      // Link googleId and avatar if not already set
+      if (!company.googleId || !company.avatar) {
+        if (!company.googleId) company.googleId = googleId;
+        if (!company.avatar && picture) company.avatar = picture;
+        await company.save();
+      }
+
+      if (company.status === 'rejected') {
+        return res.status(403).json({
+          success: false,
+          status: 'rejected',
+          message: 'Your company application was declined by the platform administrator. Access remains blocked.'
+        });
+      }
+
+      if (company.status === 'pending') {
+        return res.status(403).json({
+          success: false,
+          status: 'pending',
+          message: 'Your company registration is still pending review by platform administrators.'
+        });
+      }
+
+      // Approved company: issue token
+      const token = generateToken({
+        id: company._id,
+        role: role === 'supervisor' ? 'supervisor' : 'company-admin',
+        email: company.email,
+        company: company.name
+      });
+
+      return res.json({
+        success: true,
+        message: `Welcome back, ${company.contact}!`,
+        token,
+        user: {
+          id: company._id,
+          role: role === 'supervisor' ? 'supervisor' : 'company-admin',
+          email: company.email,
+          company: company.name,
+          contact: company.contact,
+          warehouses: company.warehouses || [],
+          avatar: company.avatar || picture || ''
+        }
+      });
+    }
+
+    // Company does not exist: user must complete full registration first
+    return res.status(404).json({
+      success: false,
+      message: `No company account found for '${emailNormalized}'. Please register your company first to configure your facilities and warehouses.`
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+module.exports = {
+  register,
+  login,
+  googleAuth,
+  getMe
+};
