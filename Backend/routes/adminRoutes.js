@@ -1,0 +1,11 @@
+const router = require('express').Router();
+const c = require('../controllers/adminController');
+const { protect, requireRole } = require('../middleware/authMiddleware');
+router.use(protect, requireRole('platform-admin'));
+router.get('/companies', c.getAllCompanies);
+router.get('/warehouses', c.getAllWarehouses);
+router.post('/companies/decide', c.decideCompany);
+router.put('/companies/:identifier/decide', c.decideCompany);
+router.delete('/companies/:identifier', c.deletePendingCompany);
+router.get('/stats', c.getPlatformStats);
+module.exports = router;
