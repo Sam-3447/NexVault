@@ -275,3 +275,100 @@ exports.allocateStock = async (req, res, next) => {
       }
     });
 
+    // 5. Bulk save updated slots to MongoDB
+    for (const [_, slotDoc] of touchedSlots.entries()) {
+      await Slot.updateOne(
+        { _id: slotDoc._id },
+        {
+          $set: {
+            units: slotDoc.units,
+            currentVolume: slotDoc.currentVolume,
+            currentWeight: slotDoc.currentWeight,
+            status: slotDoc.status
+          }
+        }
+      );
+    }
+
+    // 6. Record transaction in Allocation collection
+    const allocationRef = 'ALC-' + Math.floor(100000 + Math.random() * 900000);
+    const allocationDoc = await Allocation.create({
+      allocationRef,
+      warehouseId: warehouseId.toUpperCase(),
+      companyName: companyName || '',
+      batchInput: {
+        sku,
+        name,
+        quantity,
+        length,
+        width,
+        height,
+        volumePerUnit: unitVolume,
+        weightPerUnit: weight,
+        velocity,
+        fragile
+      },
+      placedUnits: placed,
+      rejectedUnits: rejected,
+      summary: {
+        requestedQty: quantity,
+        placedQty: placed.length,
+        rejectedQty: rejected.length,
+        totalVolumePlaced: Number(placed.reduce((acc, u) => acc + u.volume, 0).toFixed(2)),
+        totalWeightPlaced: Number(placed.reduce((acc, u) => acc + u.weight, 0).toFixed(2)),
+        status: placed.length === quantity ? 'full' : placed.length > 0 ? 'partial' : 'failed'
+      },
+      performedBy: {
+        email: (req.user && req.user.email) || 'supervisor@nexvault.internal',
+        role: (req.user && req.user.role) || 'supervisor'
+      }
+    });
+
+    // Return detailed response
+    return res.status(200).json({
+      success: true,
+      allocationRef,
+      warehouseId: warehouseId.toUpperCase(),
+      placed,
+      rejected,
+      summary: allocationDoc.summary,
+      message: placed.length === quantity
+        ? `Successfully allocated all ${placed.length} units of ${sku}`
+        : placed.length > 0
+        ? `Partially allocated ${placed.length} units; ${rejected.length} units queued`
+        : `Could not allocate ${sku}: capacity reached`
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const RACK_PLANS = {
+  'WH-MOH': [
+    { id: 'A', name: 'Rack A', zone: 'Fast-pick', distanceFromDock: 1, maxVolume: 900, maxWeight: 450 },
+    { id: 'F', name: 'Rack F', zone: 'Outbound stage', distanceFromDock: 1, maxVolume: 600, maxWeight: 300 },
+    { id: 'C', name: 'Rack C', zone: 'Cold zone', distanceFromDock: 2, maxVolume: 800, maxWeight: 400 },
+    { id: 'B', name: 'Rack B', zone: 'Bulk overrun', distanceFromDock: 3, maxVolume: 1400, maxWeight: 900 },
+    { id: 'E', name: 'Rack E', zone: 'Returns staging', distanceFromDock: 4, maxVolume: 700, maxWeight: 350 },
+    { id: 'D', name: 'Rack D', zone: 'Reserve cage', distanceFromDock: 5, maxVolume: 1200, maxWeight: 700 }
+  ],
+  'WH-CHD': [
+    { id: 'A', name: 'Rack A', zone: 'Fast-pick', distanceFromDock: 1, maxVolume: 800, maxWeight: 400 },
+    { id: 'B', name: 'Rack B', zone: 'Outbound stage', distanceFromDock: 2, maxVolume: 700, maxWeight: 350 },
+    { id: 'C', name: 'Rack C', zone: 'General store', distanceFromDock: 3, maxVolume: 1100, maxWeight: 650 },
+    { id: 'D', name: 'Rack D', zone: 'Reserve cage', distanceFromDock: 4, maxVolume: 1000, maxWeight: 600 },
+    { id: 'E', name: 'Rack E', zone: 'Deep store', distanceFromDock: 5, maxVolume: 1300, maxWeight: 800 }
+  ],
+  'WH-PAT': [
+    { id: 'A', name: 'Rack A', zone: 'Fast-pick', distanceFromDock: 1, maxVolume: 700, maxWeight: 350 },
+    { id: 'B', name: 'Rack B', zone: 'Bulk overrun', distanceFromDock: 2, maxVolume: 1500, maxWeight: 950 },
+    { id: 'C', name: 'Rack C', zone: 'Deep store', distanceFromDock: 4, maxVolume: 1400, maxWeight: 900 },
+    { id: 'D', name: 'Rack D', zone: 'Reserve cage', distanceFromDock: 5, maxVolume: 1200, maxWeight: 700 }
+  ]
+};
+
+const WAREHOUSE_DIRECTORY = {
+  'WH-MOH': { name: 'Mohali — Phase 8 Yard', city: 'Mohali' },
+  'WH-CHD': { name: 'Chandigarh — Industrial Area', city: 'Chandigarh' },
+  'WH-PAT': { name: 'Patiala — Rajpura Road', city: 'Patiala' }
+};
