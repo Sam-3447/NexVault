@@ -98,3 +98,107 @@ function explainChoice(ranked, unit) {
     considered: ranked.length
   };
 }
+
+// Find most common refusal reason across warehouse
+function whyNothingFits(slots, unit) {
+  const reasons = slots.map(s => slotAccepts(s, unit).reason).filter(Boolean);
+  if (reasons.length === 0) return 'No slot available';
+  const tally = {};
+  reasons.forEach(r => { tally[r] = (tally[r] || 0) + 1; });
+  return Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0];
+}
+
+/**
+ * @desc    Allocate inbound stock batch across warehouse slots using First-Fit Decreasing heuristic
+ * @route   POST /api/warehouse/allocate
+ * @access  Public / Supervisor / Protected
+ */
+exports.allocateStock = async (req, res, next) => {
+  try {
+    const { warehouseId = 'WH-MOH', item, companyName: reqCompanyName } = req.body;
+
+    if (!item) {
+      return res.status(400).json({
+        success: false,
+        message: 'Inbound item details are required in req.body.item'
+      });
+    }
+
+    const sku = (item.sku || ('SKU-' + Math.floor(10000 + Math.random() * 90000))).toUpperCase().trim();
+    const name = (item.name || 'Stock item').trim();
+    const length = Number(item.l || item.length || 60);
+    const width = Number(item.w || item.width || 40);
+    const height = Number(item.h || item.height || 35);
+    const weight = Number(item.weight || 14);
+    const velocity = (item.velocity || 'medium').toLowerCase();
+    const fragile = Boolean(item.fragile);
+    const quantity = Math.max(1, Math.min(100, Number(item.qty || item.quantity || 1)));
+
+    const unitVolume = volumeOf(length, width, height);
+
+    // Resolve company identity
+    let companyName = reqCompanyName || (item && item.companyName);
+    if (!companyName) {
+      const ownerCompany = await Company.findOne({ 'warehouses.id': warehouseId.toUpperCase() });
+      companyName = ownerCompany ? ownerCompany.name : '';
+    }
+
+    // 1. Ensure Catalog Item exists in MongoDB
+    let dbItem = await Item.findOne({ sku });
+    if (!dbItem) {
+      dbItem = await Item.create({
+        sku,
+        name,
+        length,
+        width,
+        height,
+        volume: unitVolume,
+        weight,
+        velocity,
+        fragile,
+        companyName: companyName || ''
+      });
+    } else if (companyName && !dbItem.companyName) {
+      dbItem.companyName = companyName;
+      await dbItem.save();
+    }
+
+    // 2. Fetch all slots for this warehouse from MongoDB
+    let slots = await Slot.find({ warehouseId: warehouseId.toUpperCase() }).sort({ rackId: 1, bay: 1, level: 1 });
+
+    // Fallback: If slots are not yet seeded in MongoDB, auto-seed default racks for this warehouse
+    if (!slots || slots.length === 0) {
+      const defaultRacks = [
+        { id: 'A', name: 'Rack A', zone: 'Fast-pick', distanceFromDock: 1, maxVolume: 900, maxWeight: 450 },
+        { id: 'F', name: 'Rack F', zone: 'Outbound stage', distanceFromDock: 1, maxVolume: 600, maxWeight: 300 },
+        { id: 'C', name: 'Rack C', zone: 'Cold zone', distanceFromDock: 2, maxVolume: 800, maxWeight: 400 },
+        { id: 'B', name: 'Rack B', zone: 'Bulk overrun', distanceFromDock: 3, maxVolume: 1400, maxWeight: 900 },
+        { id: 'E', name: 'Rack E', zone: 'Returns staging', distanceFromDock: 4, maxVolume: 700, maxWeight: 350 },
+        { id: 'D', name: 'Rack D', zone: 'Reserve cage', distanceFromDock: 5, maxVolume: 1200, maxWeight: 700 }
+      ];
+      const createdSlots = [];
+      for (const r of defaultRacks) {
+        for (let bay = 1; bay <= 4; bay++) {
+          for (let level = 1; level <= 2; level++) {
+            createdSlots.push({
+              slotId: `${r.id}-${String(bay).padStart(2, '0')}-${level}`,
+              warehouseId: warehouseId.toUpperCase(),
+              rackId: r.id,
+              rackName: r.name,
+              zone: r.zone,
+              bay,
+              level,
+              distanceFromDock: r.distanceFromDock,
+              maxVolume: r.maxVolume,
+              maxWeight: r.maxWeight,
+              currentVolume: 0,
+              currentWeight: 0,
+              status: 'vacant',
+              units: []
+            });
+          }
+        }
+      }
+      slots = await Slot.insertMany(createdSlots);
+    }
+
