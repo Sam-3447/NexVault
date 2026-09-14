@@ -533,3 +533,179 @@ exports.removeStock = async (req, res, next) => {
  * @route   POST /api/warehouse/transfer
  * @access  Public / Supervisor
  */
+exports.transferStock = async (req, res, next) => {
+  try {
+    const { warehouseId = 'WH-MOH', fromSlotId, toSlotId, sku, quantity = 1 } = req.body;
+    if (!fromSlotId || !toSlotId || !sku) {
+      return res.status(400).json({
+        success: false,
+        message: 'fromSlotId, toSlotId, and sku are required'
+      });
+    }
+
+    const whId = warehouseId.toUpperCase().trim();
+    const fromId = fromSlotId.toUpperCase().trim();
+    const toId = toSlotId.toUpperCase().trim();
+
+    if (fromId === toId) {
+      return res.status(400).json({
+        success: false,
+        message: 'Source and destination slot cannot be the same'
+      });
+    }
+
+    const fromSlot = await Slot.findOne({ warehouseId: whId, slotId: fromId });
+    if (!fromSlot) {
+      return res.status(404).json({ success: false, message: `Source slot ${fromId} not found in ${whId}` });
+    }
+
+    const toSlot = await Slot.findOne({ warehouseId: whId, slotId: toId });
+    if (!toSlot) {
+      return res.status(404).json({ success: false, message: `Destination slot ${toId} not found in ${whId}` });
+    }
+
+    const wanted = sku.toUpperCase().trim();
+    const matching = (fromSlot.units || []).filter(u => u.sku.toUpperCase() === wanted);
+
+    if (matching.length === 0) {
+      return res.status(400).json({ success: false, message: `Slot ${fromId} does not contain SKU ${sku}` });
+    }
+
+    const count = Math.min(Number(quantity) || 1, matching.length);
+    const unitsToMove = matching.slice(0, count);
+
+    // Validate destination capacity & constraints
+    const totalMoveVol = Number(unitsToMove.reduce((sum, u) => sum + (u.volume || 0), 0).toFixed(2));
+    const totalMoveWt = Number(unitsToMove.reduce((sum, u) => sum + (u.weight || 0), 0).toFixed(2));
+
+    const toCurrentVol = toSlot.currentVolume || (toSlot.units || []).reduce((sum, u) => sum + (u.volume || 0), 0);
+    const toCurrentWt = toSlot.currentWeight || (toSlot.units || []).reduce((sum, u) => sum + (u.weight || 0), 0);
+
+    if (toCurrentVol + totalMoveVol > toSlot.maxVolume) {
+      return res.status(400).json({
+        success: false,
+        message: `Destination slot ${toId} has insufficient volume (needs ${totalMoveVol} L, available ${(toSlot.maxVolume - toCurrentVol).toFixed(1)} L)`
+      });
+    }
+
+    if (toCurrentWt + totalMoveWt > toSlot.maxWeight) {
+      return res.status(400).json({
+        success: false,
+        message: `Destination slot ${toId} would exceed weight limit (needs ${totalMoveWt} kg, available ${toSlot.maxWeight - toCurrentWt} kg)`
+      });
+    }
+
+    // Fragility checks
+    const hasFragileInDestination = (toSlot.units || []).some(u => u.fragile);
+    const isMovingFragile = unitsToMove.some(u => u.fragile);
+
+    if (hasFragileInDestination && (toSlot.units || []).length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Destination slot ${toId} holds fragile units and cannot accept mixed inventory`
+      });
+    }
+
+    if (isMovingFragile && (toSlot.units || []).length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: `Fragile units require a dedicated vacant slot; destination slot ${toId} already has units`
+      });
+    }
+
+    // Move units from source to destination
+    const moveRefs = new Set(unitsToMove.map(u => u.ref));
+    fromSlot.units = fromSlot.units.filter(u => !moveRefs.has(u.ref));
+    fromSlot.currentVolume = Number(fromSlot.units.reduce((sum, u) => sum + (u.volume || 0), 0).toFixed(2));
+    fromSlot.currentWeight = Number(fromSlot.units.reduce((sum, u) => sum + (u.weight || 0), 0).toFixed(2));
+    const fromFill = fromSlot.maxVolume > 0 ? fromSlot.currentVolume / fromSlot.maxVolume : 0;
+    fromSlot.status = fromSlot.units.length === 0 ? 'vacant' : fromFill >= 0.85 ? 'congested' : 'occupied';
+
+    unitsToMove.forEach(u => {
+      toSlot.units.push({
+        ref: u.ref,
+        sku: u.sku,
+        name: u.name,
+        itemId: u.itemId,
+        dimensions: u.dimensions,
+        volume: u.volume,
+        weight: u.weight,
+        velocity: u.velocity,
+        fragile: u.fragile,
+        addedAt: new Date()
+      });
+    });
+
+    toSlot.currentVolume = Number(toSlot.units.reduce((sum, u) => sum + (u.volume || 0), 0).toFixed(2));
+    toSlot.currentWeight = Number(toSlot.units.reduce((sum, u) => sum + (u.weight || 0), 0).toFixed(2));
+    const toFill = toSlot.maxVolume > 0 ? toSlot.currentVolume / toSlot.maxVolume : 0;
+    toSlot.status = toFill >= 0.85 ? 'congested' : 'occupied';
+
+    await fromSlot.save();
+    await toSlot.save();
+
+    // Log transaction in Allocation ledger
+    const transferRef = 'TRF-' + Math.floor(100000 + Math.random() * 900000);
+    await Allocation.create({
+      allocationRef: transferRef,
+      warehouseId: whId,
+      companyName: (req.user && req.user.company) || '',
+      batchInput: {
+        sku: wanted,
+        name: unitsToMove[0] ? unitsToMove[0].name : sku,
+        quantity: count,
+        length: (unitsToMove[0] && unitsToMove[0].dimensions && (unitsToMove[0].dimensions.l || unitsToMove[0].dimensions.length)) || 60,
+        width: (unitsToMove[0] && unitsToMove[0].dimensions && (unitsToMove[0].dimensions.w || unitsToMove[0].dimensions.width)) || 40,
+        height: (unitsToMove[0] && unitsToMove[0].dimensions && (unitsToMove[0].dimensions.h || unitsToMove[0].dimensions.height)) || 35,
+        volumePerUnit: unitsToMove[0] ? unitsToMove[0].volume : 0,
+        weightPerUnit: unitsToMove[0] ? unitsToMove[0].weight : 0,
+        velocity: unitsToMove[0] ? unitsToMove[0].velocity : 'medium',
+        fragile: isMovingFragile
+      },
+      placedUnits: unitsToMove.map(u => ({
+        unitRef: u.ref,
+        sku: u.sku,
+        name: u.name,
+        slotId: toId,
+        rackId: toSlot.rackId,
+        rackName: toSlot.rackName,
+        zone: toSlot.zone,
+        distanceFromDock: toSlot.distanceFromDock,
+        volume: u.volume,
+        weight: u.weight,
+        ruleApplied: 'Manual Transfer',
+        explanation: `Relocated ${count} unit(s) of ${sku} from ${fromId} to ${toId}`
+      })),
+      rejectedUnits: [],
+      summary: {
+        requestedQty: count,
+        placedQty: count,
+        rejectedQty: 0,
+        totalVolumePlaced: totalMoveVol,
+        totalWeightPlaced: totalMoveWt,
+        status: 'full'
+      },
+      performedBy: {
+        email: (req.user && req.user.email) || 'supervisor@nexvault.internal',
+        role: 'supervisor'
+      }
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `Successfully transferred ${count} unit(s) of ${sku} from ${fromId} to ${toId}`,
+      transferRef,
+      transferredCount: count,
+      fromSlot,
+      toSlot
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Reset warehouse slots in MongoDB Atlas back to vacant
+ * @route   POST /api/warehouse/reset
+ * @access  Public / Supervisor
+ */
