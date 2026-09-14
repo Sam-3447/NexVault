@@ -482,3 +482,54 @@ exports.getWarehouseFull = async (req, res, next) => {
  * @route   POST /api/warehouse/remove
  * @access  Public / Supervisor
  */
+exports.removeStock = async (req, res, next) => {
+  try {
+    const { warehouseId = 'WH-MOH', slotId, sku, quantity = 1 } = req.body;
+    if (!slotId || !sku) {
+      return res.status(400).json({ success: false, message: 'slotId and sku are required' });
+    }
+
+    const slot = await Slot.findOne({
+      warehouseId: warehouseId.toUpperCase(),
+      slotId: slotId.toUpperCase().trim()
+    });
+
+    if (!slot) {
+      return res.status(404).json({ success: false, message: `Slot ${slotId} not found in ${warehouseId}` });
+    }
+
+    const wanted = sku.toUpperCase().trim();
+    const matching = (slot.units || []).filter(u => u.sku.toUpperCase() === wanted);
+
+    if (matching.length === 0) {
+      return res.status(400).json({ success: false, message: `Slot ${slotId} does not contain SKU ${sku}` });
+    }
+
+    const count = Math.min(Number(quantity) || 1, matching.length);
+    const toRemoveRefs = new Set(matching.slice(0, count).map(u => u.ref));
+
+    slot.units = slot.units.filter(u => !toRemoveRefs.has(u.ref));
+    slot.currentVolume = Number(slot.units.reduce((sum, u) => sum + (u.volume || 0), 0).toFixed(2));
+    slot.currentWeight = Number(slot.units.reduce((sum, u) => sum + (u.weight || 0), 0).toFixed(2));
+
+    const fillRatio = slot.maxVolume > 0 ? slot.currentVolume / slot.maxVolume : 0;
+    slot.status = slot.units.length === 0 ? 'vacant' : fillRatio >= 0.85 ? 'congested' : 'occupied';
+
+    await slot.save();
+
+    return res.status(200).json({
+      success: true,
+      message: `Removed ${count} units of ${sku} from ${slotId}`,
+      removed: count,
+      slot
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Transfer stock from one slot to another with volume, weight, and fragility constraints
+ * @route   POST /api/warehouse/transfer
+ * @access  Public / Supervisor
+ */
