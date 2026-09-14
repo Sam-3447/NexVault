@@ -202,3 +202,76 @@ exports.allocateStock = async (req, res, next) => {
       slots = await Slot.insertMany(createdSlots);
     }
 
+    // 3. Prepare units queue for First-Fit Decreasing algorithm
+    const queue = [];
+    for (let i = 0; i < quantity; i++) {
+      queue.push({
+        ref: makeRef('U'),
+        sku,
+        name,
+        itemId: dbItem._id,
+        dimensions: { l: length, w: width, h: height },
+        volume: unitVolume,
+        weight,
+        velocity,
+        fragile,
+        addedAt: new Date()
+      });
+    }
+
+    // Sort decreasing by volume (largest first)
+    queue.sort((a, b) => b.volume - a.volume);
+
+    const placed = [];
+    const rejected = [];
+    const touchedSlots = new Map();
+
+    // 4. Server-Side First-Fit Decreasing Allocation Loop
+    queue.forEach((unit, index) => {
+      // Find candidate slots that accept unit
+      const candidates = slots.filter(s => slotAccepts(s, unit).ok);
+
+      if (candidates.length > 0) {
+        const ranked = rankSlots(candidates, unit);
+        const target = ranked[0];
+        const why = explainChoice(ranked, unit);
+
+        unit.slotId = target.slotId;
+        target.units.push(unit);
+        target.currentVolume = Number(((target.currentVolume || 0) + unit.volume).toFixed(2));
+        target.currentWeight = Number(((target.currentWeight || 0) + unit.weight).toFixed(2));
+
+        const fillRatio = target.maxVolume > 0 ? target.currentVolume / target.maxVolume : 0;
+        target.status = fillRatio >= 0.85 ? 'congested' : 'occupied';
+
+        touchedSlots.set(target.slotId, target);
+
+        placed.push({
+          unitRef: unit.ref,
+          sku: unit.sku,
+          name: unit.name,
+          slotId: target.slotId,
+          rackId: target.rackId,
+          rackName: target.rackName,
+          zone: target.zone,
+          distanceFromDock: target.distanceFromDock,
+          volume: unit.volume,
+          weight: unit.weight,
+          ruleApplied: why.rule,
+          explanation: why.text,
+          queuePosition: index + 1,
+          totalQueueSize: queue.length
+        });
+      } else {
+        rejected.push({
+          unitRef: unit.ref,
+          sku: unit.sku,
+          name: unit.name,
+          reason: whyNothingFits(slots, unit),
+          volume: unit.volume,
+          weight: unit.weight,
+          queuePosition: index + 1
+        });
+      }
+    });
+
