@@ -372,3 +372,107 @@ const WAREHOUSE_DIRECTORY = {
   'WH-CHD': { name: 'Chandigarh — Industrial Area', city: 'Chandigarh' },
   'WH-PAT': { name: 'Patiala — Rajpura Road', city: 'Patiala' }
 };
+
+/**
+ * @desc    Get full warehouse floor model from MongoDB Atlas
+ * @route   GET /api/warehouse/:warehouseId
+ * @access  Public / Supervisor
+ */
+exports.getWarehouseFull = async (req, res, next) => {
+  try {
+    const warehouseId = (req.params.warehouseId || 'WH-MOH').toUpperCase();
+    let slots = await Slot.find({ warehouseId }).sort({ rackId: 1, bay: 1, level: 1 });
+
+    if (!slots || slots.length === 0) {
+      const plan = RACK_PLANS[warehouseId] || RACK_PLANS['WH-MOH'];
+      const toCreate = [];
+      for (const rack of plan) {
+        for (let bay = 1; bay <= 4; bay++) {
+          for (let level = 1; level <= 2; level++) {
+            toCreate.push({
+              slotId: `${rack.id}-${String(bay).padStart(2, '0')}-${level}`,
+              warehouseId,
+              rackId: rack.id,
+              rackName: rack.name,
+              zone: rack.zone,
+              bay,
+              level,
+              distanceFromDock: rack.distanceFromDock,
+              maxVolume: rack.maxVolume,
+              maxWeight: rack.maxWeight,
+              currentVolume: 0,
+              currentWeight: 0,
+              status: 'vacant',
+              units: []
+            });
+          }
+        }
+      }
+      slots = await Slot.insertMany(toCreate);
+    }
+
+    const racksMap = new Map();
+    slots.forEach(s => {
+      const parts = (s.slotId || '').split('-');
+      const rackId = s.rackId || parts[0] || 'A';
+      const rackName = s.rackName || `Rack ${rackId}`;
+      const zone = s.zone || 'General store';
+      const distanceFromDock = Number(s.distanceFromDock) || 1;
+      const bay = Number(s.bay) || Number(parts[1]) || 1;
+      const level = Number(s.level) || Number(parts[2]) || 1;
+      const maxVolume = Number(s.maxVolume) || (rackId >= 'E' ? 1300 : 800);
+      const maxWeight = Number(s.maxWeight) || (rackId >= 'E' ? 800 : 400);
+
+      if (!racksMap.has(rackId)) {
+        racksMap.set(rackId, {
+          id: rackId,
+          name: rackName,
+          zone: zone,
+          distanceFromDock: distanceFromDock,
+          slots: []
+        });
+      }
+      racksMap.get(rackId).slots.push({
+        id: s.slotId,
+        bay: bay,
+        level: level,
+        maxVolume: maxVolume,
+        maxWeight: maxWeight,
+        currentVolume: s.currentVolume || 0,
+        currentWeight: s.currentWeight || 0,
+        status: s.status,
+        units: (s.units || []).map(u => ({
+          ref: u.ref,
+          sku: u.sku,
+          name: u.name,
+          volume: u.volume,
+          weight: u.weight,
+          velocity: u.velocity,
+          fragile: u.fragile,
+          addedAt: u.addedAt
+        }))
+      });
+    });
+
+    const info = WAREHOUSE_DIRECTORY[warehouseId] || { name: warehouseId, city: 'Site' };
+    const allocations = await Allocation.find({ warehouseId }).sort({ createdAt: -1 }).limit(10);
+    const log = allocations.map(a => ({
+      text: `Allocated ${a.summary ? a.summary.placedQty : 0} units of ${a.batchInput ? a.batchInput.sku : 'inventory'}`,
+      at: new Date(a.createdAt).getTime()
+    }));
+
+    return res.status(200).json({
+      success: true,
+      warehouse: {
+        id: warehouseId,
+        name: info.name,
+        sector: info.city,
+        racks: Array.from(racksMap.values()),
+        pending: [],
+        log
+      }
+    });
+  } catch (error) {
+    next(error);
+  }
+};
