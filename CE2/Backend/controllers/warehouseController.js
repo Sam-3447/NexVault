@@ -841,3 +841,99 @@ exports.syncWarehouseState = async (req, res, next) => {
  * @route   GET /api/warehouse/slots/:warehouseId
  * @access  Public / Supervisor
  */
+exports.getWarehouseSlots = async (req, res, next) => {
+  try {
+    const warehouseId = (req.params.warehouseId || 'WH-MOH').toUpperCase();
+    const slots = await Slot.find({ warehouseId }).sort({ rackId: 1, bay: 1, level: 1 });
+    return res.status(200).json({
+      success: true,
+      warehouseId,
+      count: slots.length,
+      slots
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Get recent allocation history for a warehouse
+ * @route   GET /api/warehouse/allocations/:warehouseId
+ * @access  Public / Supervisor
+ */
+exports.getWarehouseAllocations = async (req, res, next) => {
+  try {
+    const warehouseId = (req.params.warehouseId || 'WH-MOH').toUpperCase();
+    const allocations = await Allocation.find({ warehouseId }).sort({ createdAt: -1 }).limit(20);
+    return res.status(200).json({
+      success: true,
+      warehouseId,
+      count: allocations.length,
+      allocations
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Rename a warehouse in MongoDB Atlas
+ * @route   POST /api/warehouse/rename
+ * @access  Public / Company Admin
+ */
+exports.renameWarehouse = async (req, res, next) => {
+  try {
+    const { warehouseId, newName, newCity } = req.body;
+    if (!warehouseId || !newName) {
+      return res.status(400).json({ success: false, message: 'warehouseId and newName are required.' });
+    }
+
+    const whId = warehouseId.toUpperCase().trim();
+    const cleanName = newName.trim();
+    const cleanCity = newCity ? newCity.trim() : null;
+
+    const company = await Company.findOne({ 'warehouses.id': whId });
+    if (!company) {
+      return res.status(404).json({ success: false, message: `Warehouse ${whId} not found in company records.` });
+    }
+
+    const targetWh = company.warehouses.find(w => w.id === whId);
+    if (targetWh) {
+      targetWh.name = cleanName;
+      if (cleanCity) targetWh.city = cleanCity;
+      company.markModified('warehouses');
+      await company.save();
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `Warehouse ${whId} renamed to '${cleanName}'`,
+      warehouse: targetWh
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Get all warehouses belonging to a company from MongoDB Atlas
+ * @route   GET /api/warehouse/company/:companyName
+ * @access  Public / Company Admin
+ */
+exports.getCompanyWarehouses = async (req, res, next) => {
+  try {
+    const companyName = req.params.companyName;
+    const company = await Company.findOne({ name: companyName.trim() });
+    if (!company) {
+      return res.status(404).json({ success: false, message: 'Company not found' });
+    }
+    return res.status(200).json({
+      success: true,
+      company: company.name,
+      count: (company.warehouses || []).length,
+      warehouses: company.warehouses || []
+    });
+  } catch (error) {
+    next(error);
+  }
+};
