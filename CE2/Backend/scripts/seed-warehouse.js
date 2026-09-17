@@ -41,5 +41,69 @@ const SEED_ITEMS = [
   { sku: 'SKU-90355', name: 'Bulk sacks', length: 110, width: 90, height: 60, weight: 34, velocity: 'slow', fragile: false }
 ];
 
+async function seedWarehouseData() {
+  try {
+    await connectDB();
+    console.log('[Seed] Connected to MongoDB');
 
-module.exports = async () => {};
+    // 1. Seed Catalog Items
+    console.log('[Seed] Seeding Item catalog...');
+    for (const it of SEED_ITEMS) {
+      await Item.findOneAndUpdate(
+        { sku: it.sku },
+        { ...it, volume: Number(((it.length * it.width * it.height) / 1000).toFixed(2)) },
+        { upsert: true, new: true, setDefaultsOnInsert: true }
+      );
+    }
+    const itemCount = await Item.countDocuments();
+    console.log(`[Seed] Item catalog ready: ${itemCount} items registered.`);
+
+    // 2. Seed Warehouse Grid Slots
+    console.log('[Seed] Seeding Warehouse Slots...');
+    let totalSlotsCreated = 0;
+
+    for (const [whId, plan] of Object.entries(RACK_PLANS)) {
+      for (const rack of plan) {
+        for (let bay = 1; bay <= 4; bay++) {
+          for (let level = 1; level <= 2; level++) {
+            const slotId = `${rack.id}-${String(bay).padStart(2, '0')}-${level}`;
+            const existing = await Slot.findOne({ warehouseId: whId, slotId: slotId });
+            if (!existing) {
+              await Slot.create({
+                slotId: slotId,
+                warehouseId: whId,
+                rackId: rack.id,
+                rackName: rack.name,
+                zone: rack.zone,
+                bay: bay,
+                level: level,
+                distanceFromDock: rack.distanceFromDock,
+                maxVolume: rack.maxVolume,
+                maxWeight: rack.maxWeight,
+                currentVolume: 0,
+                currentWeight: 0,
+                status: 'vacant',
+                units: []
+              });
+              totalSlotsCreated++;
+            }
+          }
+        }
+      }
+    }
+
+    const slotCount = await Slot.countDocuments();
+    console.log(`[Seed] Warehouse Slots ready: ${slotCount} total slots across all warehouses (${totalSlotsCreated} newly inserted).`);
+    console.log('[Seed] Warehouse data seeding complete!');
+    process.exit(0);
+  } catch (err) {
+    console.error('[Seed Error]', err.message);
+    process.exit(1);
+  }
+}
+
+if (require.main === module) {
+  seedWarehouseData();
+}
+
+module.exports = seedWarehouseData;
