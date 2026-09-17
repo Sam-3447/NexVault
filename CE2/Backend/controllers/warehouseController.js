@@ -709,3 +709,24 @@ exports.transferStock = async (req, res, next) => {
  * @route   POST /api/warehouse/reset
  * @access  Public / Supervisor
  */
+exports.resetWarehouse = async (req, res, next) => {
+  try {
+    const warehouseId = (req.body.warehouseId || req.params.warehouseId || 'WH-MOH').toUpperCase();
+    await Slot.updateMany(
+      { warehouseId },
+      { $set: { units: [], currentVolume: 0, currentWeight: 0, status: 'vacant' } }
+    );
+    return res.status(200).json({
+      success: true,
+      message: `Reset warehouse ${warehouseId} slots in MongoDB Atlas to vacant`
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Sync entire warehouse floor state from client into MongoDB Atlas
+ * @route   POST /api/warehouse/sync
+ * @access  Public / Supervisor
+ */
