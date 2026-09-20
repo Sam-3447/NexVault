@@ -644,3 +644,99 @@ exports.transferStock = async (req, res, next) => {
     await fromSlot.save();
     await toSlot.save();
 
+    // Log transaction in Allocation ledger
+    const transferRef = 'TRF-' + Math.floor(100000 + Math.random() * 900000);
+    await Allocation.create({
+      allocationRef: transferRef,
+      warehouseId: whId,
+      companyName: (req.user && req.user.company) || '',
+      batchInput: {
+        sku: wanted,
+        name: unitsToMove[0] ? unitsToMove[0].name : sku,
+        quantity: count,
+        length: (unitsToMove[0] && unitsToMove[0].dimensions && (unitsToMove[0].dimensions.l || unitsToMove[0].dimensions.length)) || 60,
+        width: (unitsToMove[0] && unitsToMove[0].dimensions && (unitsToMove[0].dimensions.w || unitsToMove[0].dimensions.width)) || 40,
+        height: (unitsToMove[0] && unitsToMove[0].dimensions && (unitsToMove[0].dimensions.h || unitsToMove[0].dimensions.height)) || 35,
+        volumePerUnit: unitsToMove[0] ? unitsToMove[0].volume : 0,
+        weightPerUnit: unitsToMove[0] ? unitsToMove[0].weight : 0,
+        velocity: unitsToMove[0] ? unitsToMove[0].velocity : 'medium',
+        fragile: isMovingFragile
+      },
+      placedUnits: unitsToMove.map(u => ({
+        unitRef: u.ref,
+        sku: u.sku,
+        name: u.name,
+        slotId: toId,
+        rackId: toSlot.rackId,
+        rackName: toSlot.rackName,
+        zone: toSlot.zone,
+        distanceFromDock: toSlot.distanceFromDock,
+        volume: u.volume,
+        weight: u.weight,
+        ruleApplied: 'Manual Transfer',
+        explanation: `Relocated ${count} unit(s) of ${sku} from ${fromId} to ${toId}`
+      })),
+      rejectedUnits: [],
+      summary: {
+        requestedQty: count,
+        placedQty: count,
+        rejectedQty: 0,
+        totalVolumePlaced: totalMoveVol,
+        totalWeightPlaced: totalMoveWt,
+        status: 'full'
+      },
+      performedBy: {
+        email: (req.user && req.user.email) || 'supervisor@nexvault.internal',
+        role: 'supervisor'
+      }
+    });
+
+    return res.status(200).json({
+      success: true,
+      message: `Successfully transferred ${count} unit(s) of ${sku} from ${fromId} to ${toId}`,
+      transferRef,
+      transferredCount: count,
+      fromSlot,
+      toSlot
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Reset warehouse slots in MongoDB Atlas back to vacant
+ * @route   POST /api/warehouse/reset
+ * @access  Public / Supervisor
+ */
+exports.resetWarehouse = async (req, res, next) => {
+  try {
+    const warehouseId = (req.body.warehouseId || req.params.warehouseId || 'WH-MOH').toUpperCase();
+    await Slot.updateMany(
+      { warehouseId },
+      { $set: { units: [], currentVolume: 0, currentWeight: 0, status: 'vacant' } }
+    );
+    return res.status(200).json({
+      success: true,
+      message: `Reset warehouse ${warehouseId} slots in MongoDB Atlas to vacant`
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+/**
+ * @desc    Sync entire warehouse floor state from client into MongoDB Atlas
+ * @route   POST /api/warehouse/sync
+ * @access  Public / Supervisor
+ */
+exports.syncWarehouseState = async (req, res, next) => {
+  try {
+    const { warehouseId = 'WH-MOH', racks, companyName } = req.body;
+    if (!racks || !Array.isArray(racks)) {
+      return res.status(400).json({ success: false, message: 'racks array is required' });
+    }
+
+    const whId = warehouseId.toUpperCase();
+    const isPrimary = ['WH-MOH', 'WH-CHD', 'WH-PAT'].includes(whId);
+
