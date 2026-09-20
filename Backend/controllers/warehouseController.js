@@ -740,3 +740,98 @@ exports.syncWarehouseState = async (req, res, next) => {
     const whId = warehouseId.toUpperCase();
     const isPrimary = ['WH-MOH', 'WH-CHD', 'WH-PAT'].includes(whId);
 
+    // If dynamic or primary warehouse, sync to company record in MongoDB
+    if (companyName) {
+      const company = await Company.findOne({
+        name: { $regex: new RegExp('^' + companyName.trim().replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$', 'i') }
+      });
+      if (company) {
+        const totalSlots = racks.reduce((acc, r) => acc + (r.slots ? r.slots.length : 0), 0);
+        const existingWh = company.warehouses.find(w => w.id === whId);
+        if (!existingWh) {
+          company.warehouses.push({
+            id: whId,
+            name: req.body.name || `${company.name} — ${req.body.city || 'Site'} (${whId})`,
+            city: req.body.city || 'Central Hub',
+            passcode: req.body.passcode || '1101',
+            slots: totalSlots || 32
+          });
+          await company.save();
+        } else {
+          let modified = false;
+          if (req.body.name && existingWh.name !== req.body.name) {
+            existingWh.name = req.body.name;
+            modified = true;
+          }
+          if (req.body.city && existingWh.city !== req.body.city) {
+            existingWh.city = req.body.city;
+            modified = true;
+          }
+          if (req.body.passcode && existingWh.passcode !== req.body.passcode) {
+            existingWh.passcode = req.body.passcode;
+            modified = true;
+          }
+          if (totalSlots && existingWh.slots !== totalSlots) {
+            existingWh.slots = totalSlots;
+            modified = true;
+          }
+          if (modified) {
+            company.markModified('warehouses');
+            await company.save();
+          }
+        }
+      }
+    }
+
+    for (const rack of racks) {
+      const rackId = rack.id || (rack.slots && rack.slots[0] ? rack.slots[0].id.split('-')[0] : 'A');
+      const rackName = rack.name || `Rack ${rackId}`;
+      const zone = rack.zone || 'General store';
+      const distanceFromDock = Number(rack.distanceFromDock) || 1;
+
+      if (rack.slots && Array.isArray(rack.slots)) {
+        for (const s of rack.slots) {
+          const parts = (s.id || '').split('-');
+          const slotRackId = parts[0] || rackId;
+          const bay = Number(s.bay) || Number(parts[1]) || 1;
+          const level = Number(s.level) || Number(parts[2]) || 1;
+          const maxVolume = Number(s.maxVolume) || (slotRackId >= 'E' ? 1300 : 800);
+          const maxWeight = Number(s.maxWeight) || (slotRackId >= 'E' ? 800 : 400);
+
+          const currentVol = Number((s.units || []).reduce((sum, u) => sum + (u.volume || 0), 0).toFixed(2));
+          const currentWt = Number((s.units || []).reduce((sum, u) => sum + (u.weight || 0), 0).toFixed(2));
+          const fill = maxVolume > 0 ? currentVol / maxVolume : 0;
+          const status = (s.units || []).length === 0 ? 'vacant' : fill >= 0.85 ? 'congested' : 'occupied';
+
+          await Slot.updateOne(
+            { warehouseId: warehouseId.toUpperCase(), slotId: s.id },
+            {
+              $set: {
+                rackId: slotRackId,
+                rackName: rackName,
+                zone: zone,
+                distanceFromDock: distanceFromDock,
+                bay: bay,
+                level: level,
+                maxVolume: maxVolume,
+                maxWeight: maxWeight,
+                units: s.units || [],
+                currentVolume: currentVol,
+                currentWeight: currentWt,
+                status
+              }
+            },
+            { upsert: true }
+          );
+        }
+      }
+    }
+
+    return res.status(200).json({
+      success: true,
+      message: `Synchronized ${warehouseId} floor state to MongoDB Atlas`
+    });
+  } catch (error) {
+    next(error);
+  }
+};
