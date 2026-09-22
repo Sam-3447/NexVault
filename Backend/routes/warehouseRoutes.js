@@ -22,3 +22,25 @@ router.post('/transfer', transferStock);
 // Rename warehouse in MongoDB
 router.post('/rename', renameWarehouse);
 
+// Fetch all warehouses for a company
+router.get('/company/:companyName', getCompanyWarehouses);
+
+// Stock removal from slot in MongoDB
+router.post('/remove', removeStock);
+
+// Warehouse reset in MongoDB
+router.post('/reset', resetWarehouse);
+
+// Live state sync to MongoDB
+router.post('/sync', syncWarehouseState);
+
+// Query slots and occupancy for a warehouse
+router.get('/slots/:warehouseId', getWarehouseSlots);
+
+// Query historical allocation records for a warehouse
+router.get('/allocations/:warehouseId', getWarehouseAllocations);
+
+// Fetch full warehouse model directly from MongoDB Atlas
+router.get('/:warehouseId', getWarehouseFull);
+
+module.exports = router;
