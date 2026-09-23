@@ -50,3 +50,58 @@ app.use(cors({
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
+// Serve frontend static files seamlessly if running monolithic or local
+app.use(express.static(path.join(__dirname, '../Frontend')));
+app.use(express.static(path.join(__dirname)));
+
+// API Root Status
+app.get('/api', (req, res) => {
+  res.status(200).json({
+    name: 'NEXVAULT Backend Optimization Engine API',
+    status: 'online',
+    version: '1.0.0',
+    endpoints: {
+      health: '/api/health',
+      auth: '/api/auth',
+      admin: '/api/admin',
+      warehouse: '/api/warehouse'
+    }
+  });
+});
+
+// Health check endpoint (Used by Render for automated health monitoring)
+app.get('/api/health', (req, res) => {
+  const dbState = mongoose.connection.readyState;
+  const dbStatusMap = { 0: 'disconnected', 1: 'connected', 2: 'connecting', 3: 'disconnecting' };
+
+  res.status(200).json({
+    status: 'healthy',
+    service: 'NEXVAULT Backend',
+    timestamp: new Date().toISOString(),
+    uptimeSeconds: Math.floor(process.uptime()),
+    database: dbStatusMap[dbState] || 'unknown'
+  });
+});
+
+// API Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/admin', adminRoutes);
+app.use('/api/warehouse', warehouseRoutes);
+
+// Error Handling Middleware
+app.use(notFound);
+app.use(errorHandler);
+
+const PORT = process.env.PORT || 5001;
+const server = app.listen(PORT, '0.0.0.0', () => {
+  console.log(`==================================================`);
+  console.log(`  NEXVAULT SERVER RUNNING ON PORT ${PORT}`);
+  console.log(`  Frontend: http://localhost:${PORT}`);
+  console.log(`  API Auth: http://localhost:${PORT}/api/auth`);
+  console.log(`  API Admin: http://localhost:${PORT}/api/admin`);
+  console.log(`  API Warehouse: http://localhost:${PORT}/api/warehouse/allocate`);
+  console.log(`  API Health: http://localhost:${PORT}/api/health`);
+  console.log(`==================================================`);
+});
+
+module.exports = app;
