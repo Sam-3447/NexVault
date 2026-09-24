@@ -623,6 +623,183 @@
 
 
     <!-- FOOTER -->
+    <footer class="site-footer">
+
+        <div class="footer-inner">
+
+            <div class="row footer-top">
+
+                <div class="col-md-5">
+
+                    <a href="#" class="brand mono">
+                        NEX<span>VAULT</span>
+                    </a>
+
+                    <p class="mono muted small mt-2">
+                        WAREHOUSE MANAGEMENT &amp; SLOT ALLOCATION SYSTEM
+                    </p>
+
+                </div>
+
+
+                <div class="col-4 col-md-2 mono foot-col">
+
+                    <span class="muted small">
+                        PRODUCT
+                    </span>
+
+                    <a href="#">Placement Engine</a>
+                    <a href="#">Bin Packing</a>
+                    <a href="#">Inventory Sync</a>
+
+                </div>
+
+
+                <div class="col-4 col-md-2 mono foot-col">
+
+                    <span class="muted small">
+                        COMPANY
+                    </span>
+
+                    <a href="#">About</a>
+                    <a href="#">Careers</a>
+                    <a href="#">Contact</a>
+
+                </div>
+
+
+                <div class="col-4 col-md-2 mono foot-col">
+
+                    <span class="muted small">
+                        RESOURCES
+                    </span>
+
+                    <a href="#">Docs</a>
+                    <a href="#">Integrations</a>
+                    <a href="#">Security</a>
+
+                </div>
+
+            </div>
+
+
+            <div class="d-flex justify-content-between mono muted small footer-bottom">
+
+                <span>NEXVAULT SYSTEMS</span>
+                <span>©️ 2026</span>
+
+            </div>
+
+        </div>
+
+    </footer>
+
+
+    <!-- ACCESS MODAL -->
+    <div class="am-root" id="accessModal" aria-hidden="true">
+
+      <div class="am-panel" role="dialog" aria-modal="true"
+           aria-labelledby="amTitle" tabindex="-1">
+
+        <div class="am-head">
+
+          <div>
+            <div class="am-eyebrow"><i class="am-tick"></i> Access</div>
+
+            <h2 class="am-title" id="amTitle">How are you signing in?</h2>
+
+            <p class="am-sub">Pick the account you hold. This only decides
+              which sign-in form you get next.</p>
+          </div>
+
+          <button class="am-close" type="button"
+                  data-am-close aria-label="Close">&times;</button>
+
+        </div>
+
+
+        <div class="am-viewport">
+
+          <!-- STEP 1 -->
+          <div class="am-step" data-am-step="role">
+
+            <div class="am-options">
+
+              <button class="am-option" type="button" data-am-next="company">
+                <span>
+                  <span class="am-opt-tag">Organization</span>
+                  <span class="am-opt-name">Company</span>
+                  <span class="am-opt-desc">You work for a company whose
+                    warehouses run on NEXVAULT.</span>
+                </span>
+                <span class="am-arrow" aria-hidden="true">&rarr;</span>
+              </button>
+
+              <button class="am-option" type="button" data-am-role="platform-admin">
+                <span>
+                  <span class="am-opt-tag">Internal</span>
+                  <span class="am-opt-name">Platform admin</span>
+                  <span class="am-opt-desc">NEXVAULT staff overseeing every
+                    client company and approving new warehouses.</span>
+                </span>
+                <span class="am-arrow" aria-hidden="true">&rarr;</span>
+              </button>
+
+            </div>
+
+          </div>
+
+
+          <!-- STEP 2 -->
+          <div class="am-step" data-am-step="company" hidden>
+
+            <div class="am-trail">
+              <button class="am-back" type="button" data-am-back="role">&larr; Back</button>
+              <span class="am-trail-sep">/</span>
+              <span>Company</span>
+            </div>
+
+            <div class="am-options">
+
+              <button class="am-option" type="button" data-am-role="company-admin">
+                <span>
+                  <span class="am-opt-tag">Oversight</span>
+                  <span class="am-opt-name">Company admin</span>
+                  <span class="am-opt-desc">See every warehouse in your
+                    organization. View only — no stock changes.</span>
+                </span>
+                <span class="am-arrow" aria-hidden="true">&rarr;</span>
+              </button>
+
+              <button class="am-option" type="button" data-am-role="supervisor">
+                <span>
+                  <span class="am-opt-tag">Warehouse floor</span>
+                  <span class="am-opt-name">Supervisor</span>
+                  <span class="am-opt-desc">Pick the warehouse you're assigned
+                    to. Each one needs its own passcode.</span>
+                </span>
+                <span class="am-arrow" aria-hidden="true">&rarr;</span>
+              </button>
+
+            </div>
+
+          </div>
+
+        </div>
+
+
+        <div class="am-foot">
+          <span>One sign-in per organization</span>
+          <span>No account? <a href="signup.html">Register your company</a></span>
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <script src="js/script.js"></script>
 
 </body>
+
 </html>
