@@ -300,3 +300,56 @@ a{
 }
 
 
+/* =========================
+   BLUEPRINT
+========================= */
+
+.blueprint{
+  border:1px solid var(--line);
+
+  background:var(--panel);
+
+  padding:16px;
+
+  font-size:10px;
+  color:var(--muted);
+
+  transition:
+    background-color .25s ease,
+    border-color .25s ease;
+}
+
+.bp-head,
+.bp-foot{
+  font-size:10px;
+}
+
+.bp-body{
+  position:relative;
+
+  padding:34px 0 44px;
+
+  text-align:center;
+}
+
+.bp-svg{
+  display:block;
+
+  width:100%;
+  max-width:360px;
+
+  height:auto;
+
+  margin:8px auto;
+}
+
+.bp-note{
+  position:absolute;
+
+  bottom:16px;
+  left:0;
+
+  font-size:9px;
+}
+
+
