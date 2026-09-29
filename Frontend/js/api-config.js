@@ -46,3 +46,45 @@
       return 'http://localhost:5001';
     }
 
+    // Priority 4: Cloud deployment (Vercel, Render, etc.)
+    // When hosted on Vercel with vercel.json rewrites, relative path '' is proxied to Render.
+    // If vercel.json is not yet set up, returning DEFAULT_RENDER_BACKEND enables direct CORS calls.
+    if (window.__NEXVAULT_DIRECT_RENDER__) {
+      return DEFAULT_RENDER_BACKEND;
+    }
+
+    return '';
+  }
+
+  function getApiUrl(endpoint) {
+    if (!endpoint) return '';
+    // If endpoint is already an absolute URL, return as-is
+    if (/^https?:\/\//i.test(endpoint)) return endpoint;
+
+    const base = resolveBaseUrl();
+    const cleanPath = endpoint.startsWith('/') ? endpoint : '/' + endpoint;
+    return base ? `${base}${cleanPath}` : cleanPath;
+  }
+
+  window.NexVaultAPI = {
+    getBaseUrl: resolveBaseUrl,
+    getUrl: getApiUrl,
+    setBackendUrl: function (url) {
+      try {
+        if (url) {
+          localStorage.setItem('NEXVAULT_API_URL', url.trim());
+          console.log('[NEXVAULT API] Backend URL set to:', url.trim());
+        } else {
+          localStorage.removeItem('NEXVAULT_API_URL');
+          console.log('[NEXVAULT API] Reset to default relative path');
+        }
+      } catch (e) {}
+    }
+  };
+
+  // Expose convenient global helper
+  window.getApiUrl = getApiUrl;
+
+  // Google OAuth 2.0 Client ID for instant client-side rendering
+  window.__GOOGLE_CLIENT_ID__ = '304461158169-1ibf3i818r8a40hlrbtf1iub6b8tf8la.apps.googleusercontent.com';
+})(window);
