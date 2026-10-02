@@ -677,3 +677,84 @@ hr.thick{
 }
 
 
+/* =========================
+   HOW IT WORKS
+========================= */
+
+.how{
+  padding-top:56px;
+}
+
+.step-card{
+  border:1px solid var(--ink);
+
+  padding:24px;
+
+  background:var(--panel-soft);
+
+  height:100%;
+}
+
+.step-card h4{
+  font-size:1.3rem;
+
+  color:var(--navy);
+
+  margin:12px 0 8px;
+}
+
+
+/* =========================
+   INTEGRATIONS
+========================= */
+
+.integrations{
+  border:1px solid var(--ink);
+
+  padding:22px 28px;
+
+  margin-top:56px;
+}
+
+.int-names div{
+  font-size:12px;
+
+  color:var(--ink);
+}
+
+.integrations hr{
+  border-color:var(--line);
+}
+
+.int-note{
+  font-size:11px;
+
+  margin:0;
+}
+
+
+/* =========================
+   CTA
+========================= */
+
+.cta{
+  border:1px solid var(--ink);
+
+  border-left:3px solid var(--orange);
+
+  padding:40px 44px;
+
+  margin-top:56px;
+
+  background:var(--panel-soft);
+}
+
+.cta-title{
+  font-size:2.4rem;
+
+  color:var(--navy);
+
+  margin:14px 0;
+}
+
+
