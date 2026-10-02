@@ -863,3 +863,227 @@ body > section.wrap{
 }
 
 
+/* =========================
+   MOBILE
+========================= */
+
+@media(max-width:768px){
+
+  .hero-title{
+    font-size:2.3rem;
+  }
+
+  .section-title{
+    font-size:1.5rem;
+  }
+
+  .cta-title{
+    font-size:1.8rem;
+  }
+
+  .status-col{
+    border-left:0;
+
+    padding-left:0;
+
+    margin-top:20px;
+  }
+
+  .site-nav .wrap{
+    padding:12px 18px !important;
+  }
+
+  .hero.wrap,
+  #system,
+  #impact,
+  .engines,
+  .how,
+  #start,
+  body > section.wrap{
+    width:calc(100% - 32px);
+  }
+
+  .site-footer .footer-inner{
+    width:calc(100% - 32px);
+  }
+
+}
+
+/* =====================================================
+   NEXVAULT PAGE LOAD ANIMATION
+===================================================== */
+
+.dashboard {
+    position: relative;
+    overflow: hidden;
+}
+
+
+/* -----------------------------------------------------
+   SLOT BOXES
+----------------------------------------------------- */
+
+.slot-grid span {
+    opacity: 1;
+    transform: scale(1) translateX(0);
+    transform-origin: center;
+
+    transition:
+        opacity 0.42s cubic-bezier(.2, .9, .25, 1),
+        transform 0.42s cubic-bezier(.2, .9, .25, 1);
+}
+
+/* Each slot pops away horizontally as it disappears. */
+.slot-grid span.box-hide {
+    opacity: 0;
+    transform: scale(0) translateX(-18px);
+    pointer-events: none;
+}
+
+
+
+/* -----------------------------------------------------
+   WELCOME MESSAGE
+----------------------------------------------------- */
+
+.nexvault-message {
+
+    position: absolute;
+
+    inset: 0;
+
+    z-index: 30;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 14px;
+
+    background: #0f2033;
+
+    opacity: 0;
+
+    visibility: hidden;
+
+    transform: scale(0.96);
+
+    transition:
+        opacity 1s cubic-bezier(.2, .8, .2, 1),
+        transform 1s cubic-bezier(.2, .8, .2, 1);
+
+    pointer-events: none;
+}
+
+
+/* "Welcome to" */
+
+.welcome-text {
+
+    font-family:
+        "Playfair Display",
+        Georgia,
+        serif;
+
+    font-size: clamp(2rem, 4vw, 4rem);
+
+    color: #e7edf3;
+
+    opacity: 0;
+
+    transform: translateY(20px);
+
+    transition:
+        opacity .8s ease .1s,
+        transform .8s ease .1s;
+}
+
+
+/* "NEXVAULT" */
+
+.welcome-brand {
+
+    font-family:
+        "Playfair Display",
+        Georgia,
+        serif;
+
+    font-size: clamp(2.5rem, 5vw, 5rem);
+
+    font-weight: 600;
+
+    color: #e8622a;
+
+    opacity: 0;
+
+    transform: translateY(20px);
+
+    transition:
+        opacity .8s ease .25s,
+        transform .8s ease .25s;
+}
+
+
+/* -----------------------------------------------------
+   FINAL STATE
+----------------------------------------------------- */
+
+.nexvault-message.show {
+
+    opacity: 1;
+
+    visibility: visible;
+
+    transform: scale(1);
+}
+
+
+.nexvault-message.show .welcome-text {
+
+    opacity: 1;
+
+    transform: translateY(0);
+}
+
+
+.nexvault-message.show .welcome-brand {
+
+    opacity: 1;
+
+    transform: translateY(0);
+}
+
+
+/* -----------------------------------------------------
+   DARK MODE
+----------------------------------------------------- */
+
+html[data-theme="dark"] .nexvault-message {
+    background: #0b1623;
+}
+
+
+/* -----------------------------------------------------
+   MOBILE
+----------------------------------------------------- */
+
+@media(max-width:768px) {
+
+    .nexvault-message {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .welcome-text {
+        font-size: 2rem;
+    }
+
+    .welcome-brand {
+        font-size: 3rem;
+    }
+
+}
+
+
