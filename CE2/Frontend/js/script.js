@@ -193,5 +193,34 @@ document.addEventListener("DOMContentLoaded", function () {
         // Theme toggle
         toggle.addEventListener(
             "click",
+            function () {
+
+                const currentTheme =
+                    root.getAttribute(
+                        "data-theme"
+                    );
+
+                const nextTheme =
+                    currentTheme === "dark"
+                        ? "light"
+                        : "dark";
+
+
+                localStorage.setItem(
+                    "nexvault-theme",
+                    nextTheme
+                );
+
+
+                applyTheme(nextTheme);
+
+            }
+        );
+
+    }
+
+});
+
+
 
 });
