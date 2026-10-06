@@ -86,5 +86,112 @@ document.addEventListener("DOMContentLoaded", function () {
             });
 
 
+            // =================================================
+            // SHOW WELCOME MESSAGE AFTER LAST BOX
+            // =================================================
+
+            const lastBlockTime =
+                (slots.length - 1) * blockDelay;
+
+
+            setTimeout(function () {
+
+                if (message) {
+                    message.classList.add("show");
+                }
+
+            }, lastBlockTime + 600);
+
+
+        }, startDelay);
+
+    }
+
+
+    // =====================================================
+    // DARK / LIGHT MODE
+    // =====================================================
+
+    if (toggle) {
+
+        const savedTheme =
+            localStorage.getItem("nexvault-theme");
+
+        const systemDark =
+            window.matchMedia &&
+            window.matchMedia(
+                "(prefers-color-scheme: dark)"
+            ).matches;
+
+        const initialTheme =
+            savedTheme ||
+            (systemDark ? "dark" : "light");
+
+
+        function applyTheme(theme) {
+
+            root.setAttribute(
+                "data-theme",
+                theme
+            );
+
+            const isDark =
+                theme === "dark";
+
+            const label =
+                toggle.querySelector(
+                    ".theme-label"
+                );
+
+            const icon =
+                toggle.querySelector(
+                    ".theme-icon"
+                );
+
+
+            if (label) {
+
+                label.textContent =
+                    isDark
+                        ? "LIGHT"
+                        : "DARK";
+
+            }
+
+
+            if (icon) {
+
+                icon.textContent =
+                    isDark
+                        ? "☀"
+                        : "◐";
+
+            }
+
+
+            toggle.setAttribute(
+                "aria-label",
+                isDark
+                    ? "Switch to light mode"
+                    : "Switch to dark mode"
+            );
+
+            toggle.setAttribute(
+                "title",
+                isDark
+                    ? "Switch to light mode"
+                    : "Switch to dark mode"
+            );
+
+        }
+
+
+        // Apply saved/system theme
+        applyTheme(initialTheme);
+
+
+        // Theme toggle
+        toggle.addEventListener(
+            "click",
 
 });
