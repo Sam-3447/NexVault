@@ -159,3 +159,162 @@ a{
   letter-spacing:.18em;
   color:var(--navy);
 }
+
+.brand span{
+  color:var(--orange);
+}
+
+.nav-links{
+  margin-left:auto;
+}
+
+.nav-links a{
+  color:var(--ink);
+  font-size:12px;
+  margin-left:26px;
+}
+
+.nav-links a:hover{
+  color:var(--orange);
+}
+
+.btn-account{
+  border:1px solid var(--ink);
+  padding:8px 16px;
+}
+
+
+/* 
+   THEME TOGGLE
+ */
+
+.theme-toggle{
+  appearance:none;
+
+  border:1px solid var(--line);
+  background:transparent;
+
+  color:var(--ink);
+
+  padding:8px 11px;
+  margin-left:26px;
+
+  font-size:10px;
+
+  cursor:pointer;
+
+  display:inline-flex;
+  align-items:center;
+  gap:7px;
+
+  line-height:1;
+
+  transition:
+    color .2s ease,
+    border-color .2s ease;
+}
+
+.theme-toggle:hover{
+  border-color:var(--orange);
+  color:var(--orange);
+}
+
+.theme-icon{
+  font-size:14px;
+  letter-spacing:0;
+}
+
+.theme-label{
+  letter-spacing:.08em;
+}
+
+
+/* 
+   HERO
+*/
+
+.hero{
+  padding:72px 0 64px;
+}
+
+.tag{
+  border:1px solid var(--line);
+  padding:6px 12px;
+  font-size:11px;
+  color:var(--muted);
+  display:inline-block;
+}
+
+.hero-title{
+  font-size:3.4rem;
+  line-height:1.05;
+  color:var(--navy);
+  margin:24px 0;
+}
+
+.lead-copy{
+  color:var(--copy);
+  line-height:1.55;
+  max-width:44ch;
+  font-size:14px;
+}
+
+.hero-meta span{
+  font-size:10px;
+}
+
+.hero-meta p{
+  font-size:13px;
+  margin:2px 0 0;
+}
+
+.btn-primary{
+  background:var(--navy);
+  color:var(--bg);
+
+  padding:14px 24px;
+
+  font-size:11px;
+
+  display:inline-block;
+}
+
+.btn-primary:hover{
+  background:var(--orange);
+  color:#fff;
+}
+
+.btn-ghost{
+  border:1px solid var(--line);
+  color:var(--ink);
+
+  padding:14px 24px;
+
+  font-size:11px;
+
+  display:inline-block;
+}
+
+.btn-ghost:hover{
+  border-color:var(--ink);
+}
+
+
+/* =========================
+   BLUEPRINT
+========================= */
+
+.blueprint{
+  border:1px solid var(--line);
+
+  background:var(--panel);
+
+  padding:16px;
+
+  font-size:10px;
+  color:var(--muted);
+
+  transition:
+    background-color .25s ease,
+    border-color .25s ease;
+}
