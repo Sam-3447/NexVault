@@ -471,3 +471,163 @@ a{
 
   margin:8px 0 18px;
 }
+
+.bar-fill{
+  height:100%;
+
+  background:var(--orange);
+
+  border-radius:3px;
+}
+
+.stat-row{
+  display:flex;
+
+  justify-content:space-between;
+
+  font-size:11px;
+
+  padding:8px 0;
+
+  border-top:1px solid #24384d;
+}
+
+.stat-row b{
+  color:#fff;
+}
+
+.live{
+  font-size:11px;
+
+  color:var(--green);
+
+  margin-top:16px;
+}
+
+.live .dot{
+  display:inline-block;
+
+  width:7px;
+  height:7px;
+
+  border-radius:50%;
+
+  background:var(--green);
+
+  margin-right:6px;
+}
+
+
+/* =========================
+   IMPACT
+========================= */
+
+.impact-row{
+  border-top:1px solid var(--ink);
+  border-bottom:1px solid var(--ink);
+
+  margin-top:40px;
+}
+
+.impact-cell{
+  padding:34px 20px;
+
+  border-right:1px solid var(--line);
+}
+
+.impact-cell:last-child{
+  border-right:0;
+}
+
+.impact-cell .big-num{
+  font-size:2.3rem;
+
+  display:block;
+}
+
+.impact-cell p{
+  margin:10px 0 0;
+}
+
+
+/* =========================
+   ENGINES
+========================= */
+
+.engines{
+  padding-top:64px;
+}
+
+.section-title{
+  font-size:2rem;
+
+  color:var(--navy);
+
+  display:flex;
+  align-items:center;
+
+  gap:18px;
+}
+
+.section-title .rule{
+  flex:0 0 120px;
+
+  height:1px;
+
+  background:var(--ink);
+}
+
+.sub{
+  margin:10px 0 0;
+}
+
+hr.thick{
+  border:0;
+
+  border-top:1.5px solid var(--ink);
+
+  margin:34px 0;
+}
+
+.engine-item{
+  padding:26px 0;
+
+  align-items:flex-start;
+}
+
+.engine-item h4{
+  font-size:1.4rem;
+
+  color:var(--navy);
+
+  margin:0 0 8px;
+}
+
+.diag{
+  display:flex;
+  align-items:center;
+}
+
+.box-line{
+  display:inline-flex;
+
+  flex-direction:column;
+
+  gap:4px;
+}
+
+.box-line i{
+  width:34px;
+  height:15px;
+
+  border:1.5px solid var(--ink);
+
+  display:block;
+}
+
+.arrow,
+.node{
+  color:var(--orange);
+
+  font-size:11px;
+}
