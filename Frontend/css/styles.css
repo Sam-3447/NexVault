@@ -795,3 +795,154 @@ hr.thick{
 .foot-col span{
   margin-bottom:8px;
 }
+
+.foot-col a{
+  color:var(--footer-link);
+
+  font-size:9px;
+
+  margin-bottom:7px;
+
+  line-height:1.2;
+}
+
+.foot-col a:hover{
+  color:var(--orange);
+}
+
+.footer-top .brand{
+  font-size:12px;
+
+  letter-spacing:.14em;
+}
+
+.footer-top p{
+  font-size:8px;
+
+  letter-spacing:.1em;
+
+  margin-top:7px!important;
+}
+
+.footer-top .foot-col .small{
+  font-size:8px;
+
+  letter-spacing:.1em;
+}
+
+.footer-bottom{
+  margin-top:18px;
+
+  padding-top:0;
+
+  border-top:0;
+
+  font-size:8px;
+
+  letter-spacing:.1em;
+}
+
+
+/* =========================
+   LAYOUT
+========================= */
+
+.hero.wrap,
+#system,
+#impact,
+.engines,
+.how,
+#start,
+body > section.wrap{
+  width:min(1400px,calc(100% - 64px));
+
+  max-width:1400px;
+
+  margin-left:auto;
+  margin-right:auto;
+}
+
+
+/* =========================
+   MOBILE
+========================= */
+
+@media(max-width:768px){
+
+  .hero-title{
+    font-size:2.3rem;
+  }
+
+  .section-title{
+    font-size:1.5rem;
+  }
+
+  .cta-title{
+    font-size:1.8rem;
+  }
+
+  .status-col{
+    border-left:0;
+
+    padding-left:0;
+
+    margin-top:20px;
+  }
+
+  .site-nav .wrap{
+    padding:12px 18px !important;
+  }
+
+  .hero.wrap,
+  #system,
+  #impact,
+  .engines,
+  .how,
+  #start,
+  body > section.wrap{
+    width:calc(100% - 32px);
+  }
+
+  .site-footer .footer-inner{
+    width:calc(100% - 32px);
+  }
+
+}
+
+/* =====================================================
+   NEXVAULT PAGE LOAD ANIMATION
+===================================================== */
+
+.dashboard {
+    position: relative;
+    overflow: hidden;
+}
+
+
+/* -----------------------------------------------------
+   SLOT BOXES
+----------------------------------------------------- */
+
+.slot-grid span {
+    opacity: 1;
+    transform: scale(1) translateX(0);
+    transform-origin: center;
+
+    transition:
+        opacity 0.42s cubic-bezier(.2, .9, .25, 1),
+        transform 0.42s cubic-bezier(.2, .9, .25, 1);
+}
+
+/* Each slot pops away horizontally as it disappears. */
+.slot-grid span.box-hide {
+    opacity: 0;
+    transform: scale(0) translateX(-18px);
+    pointer-events: none;
+}
+
+
+
+/* -----------------------------------------------------
+   WELCOME MESSAGE
+----------------------------------------------------- */
+
