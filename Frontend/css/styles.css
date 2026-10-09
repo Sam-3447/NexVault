@@ -946,3 +946,177 @@ body > section.wrap{
    WELCOME MESSAGE
 ----------------------------------------------------- */
 
+.nexvault-message {
+
+    position: absolute;
+
+    inset: 0;
+
+    z-index: 30;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    gap: 14px;
+
+    background: #0f2033;
+
+    opacity: 0;
+
+    visibility: hidden;
+
+    transform: scale(0.96);
+
+    transition:
+        opacity 1s cubic-bezier(.2, .8, .2, 1),
+        transform 1s cubic-bezier(.2, .8, .2, 1);
+
+    pointer-events: none;
+}
+
+
+/* "Welcome to" */
+
+.welcome-text {
+
+    font-family:
+        "Playfair Display",
+        Georgia,
+        serif;
+
+    font-size: clamp(2rem, 4vw, 4rem);
+
+    color: #e7edf3;
+
+    opacity: 0;
+
+    transform: translateY(20px);
+
+    transition:
+        opacity .8s ease .1s,
+        transform .8s ease .1s;
+}
+
+
+/* "NEXVAULT" */
+
+.welcome-brand {
+
+    font-family:
+        "Playfair Display",
+        Georgia,
+        serif;
+
+    font-size: clamp(2.5rem, 5vw, 5rem);
+
+    font-weight: 600;
+
+    color: #e8622a;
+
+    opacity: 0;
+
+    transform: translateY(20px);
+
+    transition:
+        opacity .8s ease .25s,
+        transform .8s ease .25s;
+}
+
+
+/* -----------------------------------------------------
+   FINAL STATE
+----------------------------------------------------- */
+
+.nexvault-message.show {
+
+    opacity: 1;
+
+    visibility: visible;
+
+    transform: scale(1);
+}
+
+
+.nexvault-message.show .welcome-text {
+
+    opacity: 1;
+
+    transform: translateY(0);
+}
+
+
+.nexvault-message.show .welcome-brand {
+
+    opacity: 1;
+
+    transform: translateY(0);
+}
+
+
+/* -----------------------------------------------------
+   DARK MODE
+----------------------------------------------------- */
+
+html[data-theme="dark"] .nexvault-message {
+    background: #0b1623;
+}
+
+
+/* -----------------------------------------------------
+   MOBILE
+----------------------------------------------------- */
+
+@media(max-width:768px) {
+
+    .nexvault-message {
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    .welcome-text {
+        font-size: 2rem;
+    }
+
+    .welcome-brand {
+        font-size: 3rem;
+    }
+
+}
+
+
+/* =====================================================
+   ACCESS MODAL — TWO-STEP ROLE SELECTOR
+   Append to the end of styles.css
+
+   Uses the existing NEXVAULT tokens (--card, --line,
+   --navy, --ink, --copy, --muted, --orange, --panel),
+   so dark mode is inherited from html[data-theme].
+===================================================== */
+
+.am-root{
+  position:fixed;
+  inset:0;
+
+  z-index:1000;               /* above .site-nav (z-index:10) */
+
+  display:flex;
+  align-items:center;
+  justify-content:center;
+
+  padding:24px;
+
+  background:rgba(15,32,51,.60);
+
+  backdrop-filter:blur(3px);
+  -webkit-backdrop-filter:blur(3px);
+
+  opacity:0;
+  visibility:hidden;
+
+  transition:
+    opacity .24s ease,
+    visibility 0s linear .24s;
+}
