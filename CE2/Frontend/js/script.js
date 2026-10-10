@@ -341,5 +341,178 @@ document.addEventListener("DOMContentLoaded", function () {
 
     // Animate from the current step to another one
     // direction: "forward" slides left, "back" slides right
+    function goToStep(stepId, direction) {
+
+        if (stepId === currentStep) {
+            return;
+        }
+
+
+        const outgoing = modal.querySelector(
+            '.am-step[data-am-step="' + currentStep + '"]'
+        );
+
+        const incoming = modal.querySelector(
+            '.am-step[data-am-step="' + stepId + '"]'
+        );
+
+        if (!outgoing || !incoming) {
+            return;
+        }
+
+
+        const outClass =
+            direction === "back"
+                ? "is-leaving-right"
+                : "is-leaving-left";
+
+        const inClass =
+            direction === "back"
+                ? "is-entering-left"
+                : "is-entering-right";
+
+
+        outgoing.classList.add(outClass);
+
+
+        // 240ms matches the .26s exit animation in the CSS
+        setTimeout(function () {
+
+            outgoing.hidden = true;
+            outgoing.className = "am-step";
+
+            incoming.hidden = false;
+            incoming.classList.add(inClass);
+
+            currentStep = stepId;
+
+
+            // move focus into the new step
+            const firstOption =
+                incoming.querySelector(".am-option");
+
+            if (firstOption) {
+                firstOption.focus();
+            }
+
+        }, 240);
+
+    }
+
+
+    // =================================================
+    // ROLE SELECTION
+    // =================================================
+
+    function chooseRole(role) {
+
+        // remember the choice so signin.html knows
+        // which form to show
+        try {
+
+            localStorage.setItem("nexvault-role", role);
+
+        } catch (error) {
+
+            console.warn(
+                "Could not save role choice:",
+                error
+            );
+
+        }
+
+
+        const destination = ROLE_DESTINATIONS[role];
+
+        if (destination) {
+
+            window.location.href = destination;
+
+        } else {
+
+            console.warn(
+                "No destination set for role:",
+                role
+            );
+
+        }
+
+    }
+
+
+    // =================================================
+    // EVENTS
+    // =================================================
+
+    openTriggers.forEach(function (trigger) {
+
+        trigger.addEventListener("click", function (event) {
+
+            // the ACCOUNT link is an <a href="#">
+            event.preventDefault();
+
+            openModal();
+
+        });
+
+    });
+
+
+    if (closeBtn) {
+        closeBtn.addEventListener("click", closeModal);
+    }
+
+
+    // click on the dark area outside the panel
+    modal.addEventListener("click", function (event) {
+
+        if (event.target === modal) {
+            closeModal();
+        }
+
+    });
+
+
+    // Escape closes
+    document.addEventListener("keydown", function (event) {
+
+        const isOpen =
+            modal.classList.contains("is-open");
+
+        if (event.key === "Escape" && isOpen) {
+            closeModal();
+        }
+
+    });
+
+
+    // One listener handles every button inside the modal.
+    // The data- attribute decides what happens.
+    modal.addEventListener("click", function (event) {
+
+        const button = event.target.closest(
+            "[data-am-next], [data-am-role], [data-am-back]"
+        );
+
+        if (!button) {
+            return;
+        }
+
+
+        if (button.dataset.amNext) {
+
+            goToStep(button.dataset.amNext, "forward");
+
+        } else if (button.dataset.amRole) {
+
+            chooseRole(button.dataset.amRole);
+
+        } else if (button.dataset.amBack) {
+
+            goToStep(button.dataset.amBack, "back");
+
+        }
+
+    });
 
 });
