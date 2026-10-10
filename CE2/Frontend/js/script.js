@@ -222,5 +222,124 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 
+// =====================================================
+// NEXVAULT — ACCESS MODAL (TWO-STEP ROLE SELECTOR)
+// Append to the end of script.js
+//
+// FLOW
+//   openModal()             show backdrop + panel
+//   goToStep(id, direction) animate one step out, next in
+//   chooseRole(role)        save the choice, go to sign-in
+//   closeModal()            hide, reset to step 1
+// =====================================================
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const modal = document.getElementById("accessModal");
+
+    // Nothing to do on pages without the modal markup
+    if (!modal) {
+        return;
+    }
+
+
+    const panel = modal.querySelector(".am-panel");
+
+    const closeBtn = modal.querySelector("[data-am-close]");
+
+    const steps = modal.querySelectorAll(".am-step");
+
+    const openTriggers =
+        document.querySelectorAll("[data-am-open]");
+
+
+    // Element that opened the modal, so focus can return
+    let lastFocused = null;
+
+    // Which step is currently on screen
+    let currentStep = "role";
+
+
+    // =================================================
+    // WHERE EACH ROLE GOES
+    // Change these to your real file names
+    // =================================================
+
+    const ROLE_DESTINATIONS = {
+        "company-admin": "signin.html?role=company-admin",
+        "supervisor": "signin.html?role=supervisor",
+        "platform-admin": "signin.html?role=platform-admin"
+    };
+
+
+    // =================================================
+    // OPEN / CLOSE
+    // =================================================
+
+    function openModal() {
+
+        lastFocused = document.activeElement;
+
+        modal.classList.add("is-open");
+
+        modal.setAttribute("aria-hidden", "false");
+
+        // stop the page behind from scrolling
+        document.body.style.overflow = "hidden";
+
+        showStep("role");
+
+        // wait for the panel to become visible before focusing
+        setTimeout(function () {
+            panel.focus();
+        }, 60);
+
+    }
+
+
+    function closeModal() {
+
+        modal.classList.remove("is-open");
+
+        modal.setAttribute("aria-hidden", "true");
+
+        document.body.style.overflow = "";
+
+        // reset so it reopens on the first question
+        showStep("role");
+
+        if (lastFocused) {
+            lastFocused.focus();
+        }
+
+    }
+
+
+    // =================================================
+    // STEP HANDLING
+    // =================================================
+
+    // Show one step immediately, hide the rest
+    function showStep(stepId) {
+
+        steps.forEach(function (step) {
+
+            const isTarget =
+                step.dataset.amStep === stepId;
+
+            step.hidden = !isTarget;
+
+            // clear any leftover animation classes
+            step.className = "am-step";
+
+        });
+
+        currentStep = stepId;
+
+    }
+
+
+    // Animate from the current step to another one
+    // direction: "forward" slides left, "back" slides right
 
 });
