@@ -169,3 +169,90 @@ document.addEventListener("DOMContentLoaded", function () {
             }
 
 
+            toggle.setAttribute(
+                "aria-label",
+                isDark
+                    ? "Switch to light mode"
+                    : "Switch to dark mode"
+            );
+
+            toggle.setAttribute(
+                "title",
+                isDark
+                    ? "Switch to light mode"
+                    : "Switch to dark mode"
+            );
+
+        }
+
+
+        // Apply saved/system theme
+        applyTheme(initialTheme);
+
+
+        // Theme toggle
+        toggle.addEventListener(
+            "click",
+            function () {
+
+                const currentTheme =
+                    root.getAttribute(
+                        "data-theme"
+                    );
+
+                const nextTheme =
+                    currentTheme === "dark"
+                        ? "light"
+                        : "dark";
+
+
+                localStorage.setItem(
+                    "nexvault-theme",
+                    nextTheme
+                );
+
+
+                applyTheme(nextTheme);
+
+            }
+        );
+
+    }
+
+});
+
+
+// =====================================================
+// NEXVAULT — ACCESS MODAL (TWO-STEP ROLE SELECTOR)
+// Append to the end of script.js
+//
+// FLOW
+//   openModal()             show backdrop + panel
+//   goToStep(id, direction) animate one step out, next in
+//   chooseRole(role)        save the choice, go to sign-in
+//   closeModal()            hide, reset to step 1
+// =====================================================
+
+document.addEventListener("DOMContentLoaded", function () {
+
+    const modal = document.getElementById("accessModal");
+
+    // Nothing to do on pages without the modal markup
+    if (!modal) {
+        return;
+    }
+
+
+    const panel = modal.querySelector(".am-panel");
+
+    const closeBtn = modal.querySelector("[data-am-close]");
+
+    const steps = modal.querySelectorAll(".am-step");
+
+    const openTriggers =
+        document.querySelectorAll("[data-am-open]");
+
+
+    // Element that opened the modal, so focus can return
+    let lastFocused = null;
+
