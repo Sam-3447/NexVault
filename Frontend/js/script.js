@@ -256,3 +256,86 @@ document.addEventListener("DOMContentLoaded", function () {
     // Element that opened the modal, so focus can return
     let lastFocused = null;
 
+    // Which step is currently on screen
+    let currentStep = "role";
+
+
+    // =================================================
+    // WHERE EACH ROLE GOES
+    // Change these to your real file names
+    // =================================================
+
+    const ROLE_DESTINATIONS = {
+        "company-admin": "signin.html?role=company-admin",
+        "supervisor": "signin.html?role=supervisor",
+        "platform-admin": "signin.html?role=platform-admin"
+    };
+
+
+    // =================================================
+    // OPEN / CLOSE
+    // =================================================
+
+    function openModal() {
+
+        lastFocused = document.activeElement;
+
+        modal.classList.add("is-open");
+
+        modal.setAttribute("aria-hidden", "false");
+
+        // stop the page behind from scrolling
+        document.body.style.overflow = "hidden";
+
+        showStep("role");
+
+        // wait for the panel to become visible before focusing
+        setTimeout(function () {
+            panel.focus();
+        }, 60);
+
+    }
+
+
+    function closeModal() {
+
+        modal.classList.remove("is-open");
+
+        modal.setAttribute("aria-hidden", "true");
+
+        document.body.style.overflow = "";
+
+        // reset so it reopens on the first question
+        showStep("role");
+
+        if (lastFocused) {
+            lastFocused.focus();
+        }
+
+    }
+
+
+    // =================================================
+    // STEP HANDLING
+    // =================================================
+
+    // Show one step immediately, hide the rest
+    function showStep(stepId) {
+
+        steps.forEach(function (step) {
+
+            const isTarget =
+                step.dataset.amStep === stepId;
+
+            step.hidden = !isTarget;
+
+            // clear any leftover animation classes
+            step.className = "am-step";
+
+        });
+
+        currentStep = stepId;
+
+    }
+
+
