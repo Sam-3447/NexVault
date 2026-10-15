@@ -440,3 +440,79 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
+    // =================================================
+    // EVENTS
+    // =================================================
+
+    openTriggers.forEach(function (trigger) {
+
+        trigger.addEventListener("click", function (event) {
+
+            // the ACCOUNT link is an <a href="#">
+            event.preventDefault();
+
+            openModal();
+
+        });
+
+    });
+
+
+    if (closeBtn) {
+        closeBtn.addEventListener("click", closeModal);
+    }
+
+
+    // click on the dark area outside the panel
+    modal.addEventListener("click", function (event) {
+
+        if (event.target === modal) {
+            closeModal();
+        }
+
+    });
+
+
+    // Escape closes
+    document.addEventListener("keydown", function (event) {
+
+        const isOpen =
+            modal.classList.contains("is-open");
+
+        if (event.key === "Escape" && isOpen) {
+            closeModal();
+        }
+
+    });
+
+
+    // One listener handles every button inside the modal.
+    // The data- attribute decides what happens.
+    modal.addEventListener("click", function (event) {
+
+        const button = event.target.closest(
+            "[data-am-next], [data-am-role], [data-am-back]"
+        );
+
+        if (!button) {
+            return;
+        }
+
+
+        if (button.dataset.amNext) {
+
+            goToStep(button.dataset.amNext, "forward");
+
+        } else if (button.dataset.amRole) {
+
+            chooseRole(button.dataset.amRole);
+
+        } else if (button.dataset.amBack) {
+
+            goToStep(button.dataset.amBack, "back");
+
+        }
+
+    });
+
+});
