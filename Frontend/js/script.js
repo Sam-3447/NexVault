@@ -339,3 +339,104 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
 
+    // Animate from the current step to another one
+    // direction: "forward" slides left, "back" slides right
+    function goToStep(stepId, direction) {
+
+        if (stepId === currentStep) {
+            return;
+        }
+
+
+        const outgoing = modal.querySelector(
+            '.am-step[data-am-step="' + currentStep + '"]'
+        );
+
+        const incoming = modal.querySelector(
+            '.am-step[data-am-step="' + stepId + '"]'
+        );
+
+        if (!outgoing || !incoming) {
+            return;
+        }
+
+
+        const outClass =
+            direction === "back"
+                ? "is-leaving-right"
+                : "is-leaving-left";
+
+        const inClass =
+            direction === "back"
+                ? "is-entering-left"
+                : "is-entering-right";
+
+
+        outgoing.classList.add(outClass);
+
+
+        // 240ms matches the .26s exit animation in the CSS
+        setTimeout(function () {
+
+            outgoing.hidden = true;
+            outgoing.className = "am-step";
+
+            incoming.hidden = false;
+            incoming.classList.add(inClass);
+
+            currentStep = stepId;
+
+
+            // move focus into the new step
+            const firstOption =
+                incoming.querySelector(".am-option");
+
+            if (firstOption) {
+                firstOption.focus();
+            }
+
+        }, 240);
+
+    }
+
+
+    // =================================================
+    // ROLE SELECTION
+    // =================================================
+
+    function chooseRole(role) {
+
+        // remember the choice so signin.html knows
+        // which form to show
+        try {
+
+            localStorage.setItem("nexvault-role", role);
+
+        } catch (error) {
+
+            console.warn(
+                "Could not save role choice:",
+                error
+            );
+
+        }
+
+
+        const destination = ROLE_DESTINATIONS[role];
+
+        if (destination) {
+
+            window.location.href = destination;
+
+        } else {
+
+            console.warn(
+                "No destination set for role:",
+                role
+            );
+
+        }
+
+    }
+
+
