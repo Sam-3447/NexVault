@@ -75,3 +75,142 @@ function animateSlotCards(){
 }
 
 
+/* ==========================================================
+   SIGN IN
+   Validation is unchanged. The placeholder setTimeout is now
+   a real LocalStorage check.
+   ========================================================== */
+function initSignInForm(){
+  const form = document.getElementById('signinForm');
+  if(!form) return;
+
+  const email = document.getElementById('orgEmail');
+  const password = document.getElementById('orgPassword');
+  const btn = form.querySelector('.enter-btn');
+  const btnText = btn.querySelector('.btn-text');
+  const errorBox = document.getElementById('formError');
+
+  let role = getSelectedRole();
+
+  function applyRole(newRole){
+    role = newRole;
+    try { localStorage.setItem(STORAGE.role, newRole); } catch(e){}
+    if(window.history && window.history.replaceState){
+      const url = new URL(window.location.href);
+      url.searchParams.set('role', newRole);
+      window.history.replaceState({}, '', url);
+    }
+    showRoleOnCard(newRole);
+  }
+
+  // Bind interactive in-page role switcher pills
+  document.querySelectorAll('[data-role-btn]').forEach(pill => {
+    pill.addEventListener('click', () => {
+      applyRole(pill.dataset.roleBtn);
+    });
+  });
+
+  applyRole(role);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    let valid = true;
+    hideError(errorBox);
+    [email, password].forEach(field => field.classList.remove('field-error'));
+
+    if(!email.value || !email.validity.valid){
+      email.classList.add('field-error');
+      valid = false;
+    }
+    if(!password.value){
+      password.classList.add('field-error');
+      valid = false;
+    }
+    if(!valid){
+      const firstInvalid = form.querySelector('.field-error');
+      if(firstInvalid) firstInvalid.focus();
+      return;
+    }
+
+    btn.disabled = true;
+    btnText.textContent = 'VERIFYING…';
+
+    // Short pause so the state change is visible.
+    setTimeout(async () => {
+
+      const result = await checkCredentials(
+        role,
+        email.value.trim().toLowerCase(),
+        password.value
+      );
+
+      if(result.ok){
+        startSession(result.session);
+        const destination = result.session.role === 'platform-admin'
+          ? 'platform-admin.html'
+          : (ROLE_DESTINATIONS[result.session.role || role] || 'index.html');
+        window.location.href = destination;
+        return;
+      }
+
+      btnText.textContent = 'ENTER WORKSPACE';
+      btn.disabled = false;
+      showError(errorBox, result.message);
+      password.value = '';
+      password.focus();
+
+    }, 600);
+  });
+
+  [email, password].forEach(field => {
+    field.addEventListener('input', () => {
+      field.classList.remove('field-error');
+      hideError(errorBox);
+    });
+  });
+}
+
+
+/* ---------- the actual access check ---------- */
+async function checkCredentials(role, emailValue, passwordValue){
+  try {
+    const loginUrl = typeof getApiUrl === 'function' ? getApiUrl('/api/auth/login') : '/api/auth/login';
+    const res = await fetch(loginUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: emailValue, password: passwordValue, role })
+    });
+    const data = await res.json();
+    if(res.ok && data.success && data.token){
+      try { localStorage.setItem('nexvault-jwt', data.token); } catch(err){}
+      return {
+        ok: true,
+        session: data.user
+      };
+    }
+    return {
+      ok: false,
+      message: data.message || 'Authentication failed.'
+    };
+  } catch(netErr) {
+    console.warn('Backend not reached:', netErr);
+    return {
+      ok: false,
+      message: 'Could not connect to authentication server. Please ensure backend is running.'
+    };
+  }
+}
+
+
+/* ---------- remember who is signed in ---------- */
+function startSession(session){
+  try{
+    localStorage.setItem(STORAGE.session, JSON.stringify(session));
+  }catch(err){
+    console.warn('Could not save session:', err);
+  }
+}
+
+
+/* ---------- show the chosen role on the card ---------- */
