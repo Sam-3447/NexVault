@@ -315,3 +315,105 @@ button{ font-family:inherit; cursor:pointer; }
   font-size:10.5px; font-weight:600; letter-spacing:.05em;
   color:var(--ink-faint); margin:-10px 0 20px;
 }
+
+/* ---------- show / hide password ---------- */
+.pw-wrap{ position:relative; }
+.pw-wrap input::-webkit-credentials-auto-fill-button,
+.pw-wrap input::-webkit-contacts-auto-fill-button{ visibility:hidden; display:none !important; pointer-events:none; }
+.pw-wrap input[type="password"],
+.pw-wrap input[type="text"]{
+  padding-right:44px;
+}
+.pw-toggle{
+  position:absolute;
+  top:0; bottom:16px; right:4px;
+  margin:auto 0;
+  width:32px; height:32px;
+  display:flex; align-items:center; justify-content:center;
+  background:none; border:0; border-radius:7px;
+  color:var(--ink-faint);
+  transition:color .2s var(--ease), background .2s var(--ease);
+}
+.pw-toggle:hover{ color:var(--terracotta); background:var(--terracotta-soft); }
+.pw-toggle svg{ width:18px; height:18px; display:block; }
+
+.form-row{
+  display:flex; align-items:center; justify-content:space-between;
+  margin-bottom:22px;
+}
+.remember{
+  display:flex; align-items:center; gap:8px;
+  font-size:13px; color:var(--ink-soft);
+  cursor:pointer;
+}
+.remember input{ accent-color:var(--terracotta); width:14px; height:14px; }
+.forgot-link, .register-link{
+  font-size:11px; font-weight:700; letter-spacing:.05em;
+  color:var(--terracotta);
+  transition:opacity .2s var(--ease);
+}
+.forgot-link:hover, .register-link:hover{ opacity:.7; }
+
+.enter-btn{
+  width:100%;
+  background:var(--ink); color:#F7F5EF;
+  border:1px solid var(--ink);
+  border-radius:10px;
+  padding:15px 0;
+  font-size:12.5px; font-weight:700; letter-spacing:.08em;
+  display:flex; align-items:center; justify-content:center; gap:8px;
+  transition:background .2s var(--ease), transform .2s var(--ease);
+}
+.enter-btn:hover{ background:#000; transform:translateY(-1px); }
+.enter-btn:active{ transform:translateY(0); }
+.enter-btn .btn-arrow{ transition:transform .2s var(--ease); }
+.enter-btn:hover .btn-arrow{ transform:translateX(3px); }
+.enter-btn[disabled]{ opacity:.7; cursor:default; transform:none; }
+
+.form-row-bottom{ margin-top:20px; margin-bottom:0; }
+.sub.small{ font-size:12.5px; color:var(--ink-soft); }
+
+.secure-note{
+  display:flex; align-items:center; gap:7px;
+  margin-top:22px; padding-top:18px;
+  border-top:1px solid var(--border-soft);
+  font-size:10.5px; font-weight:600; letter-spacing:.06em;
+  color:var(--ink-faint);
+}
+.secure-note .mark{
+  width:6px; height:6px; background:var(--terracotta);
+  display:inline-block; border-radius:1px;
+}
+
+@media (max-width:520px){
+  .auth-card{ padding:28px 22px; }
+}
+
+
+/* ==========================================================
+   ADDITIONS — ROLE BANNER, ERRORS, SIGN-UP, SUCCESS SCREEN
+   Everything above this line is unchanged.
+   ========================================================== */
+
+
+/* ---------- role banner (shows the choice made in the modal) ---------- */
+.role-banner{
+  display:flex; align-items:center; justify-content:space-between;
+  gap:12px;
+  background:var(--terracotta-soft);
+  border:1px solid rgba(193,104,63,.22);
+  border-radius:10px;
+  padding:11px 14px;
+  margin-bottom:22px;
+}
+.role-banner-text{
+  font-size:11px; font-weight:700; letter-spacing:.07em;
+  color:var(--terracotta);
+  text-transform:uppercase;
+}
+.role-banner-change{
+  font-size:10.5px; font-weight:700; letter-spacing:.05em;
+  color:var(--ink-soft);
+  white-space:nowrap;
+  transition:color .2s var(--ease);
+}
