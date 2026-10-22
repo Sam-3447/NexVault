@@ -214,3 +214,99 @@ function startSession(session){
 
 
 /* ---------- show the chosen role on the card ---------- */
+function showRoleOnCard(role){
+  const banner = document.getElementById('roleBanner');
+  const label = document.getElementById('roleLabel');
+  if(label) label.textContent = ROLE_LABELS[role] || 'Company access';
+  if(banner) banner.hidden = false;
+
+  // Update In-Page Interactive Role Switcher Pills
+  document.querySelectorAll('[data-role-btn]').forEach(pill => {
+    pill.classList.toggle('active', pill.dataset.roleBtn === role);
+  });
+
+  const activeBadge = document.getElementById('roleActiveBadge');
+  const destText = document.getElementById('roleDestText');
+
+  const roleMeta = {
+    'company-admin': {
+      badge: 'COMPANY ADMIN',
+      desc: 'Routes to multi-facility overview & facility ledger.',
+      emailLabel: 'ORGANIZATION EMAIL',
+      placeholder: 'Enter company email (e.g. ops@harborbell.com)'
+    },
+    'supervisor': {
+      badge: 'SITE SUPERVISOR',
+      desc: 'Routes to warehouse site passcode picker (Mohali, Chandigarh, Patiala).',
+      emailLabel: 'SUPERVISOR / COMPANY EMAIL',
+      placeholder: 'Enter authorized email (e.g. ops@harborbell.com)'
+    },
+    'platform-admin': {
+      badge: 'PLATFORM ADMIN',
+      desc: 'Routes to platform administration console (approvals & metrics).',
+      emailLabel: 'ADMIN EMAIL',
+      placeholder: 'admin@nexvault.internal'
+    }
+  };
+
+  const currentMeta = roleMeta[role] || roleMeta['company-admin'];
+  if(activeBadge) activeBadge.textContent = currentMeta.badge;
+  if(destText) destText.textContent = currentMeta.desc;
+
+  const emailField = document.getElementById('orgEmail');
+  const emailLabel = document.querySelector('label[for="orgEmail"]');
+  if(emailField && emailLabel){
+    emailLabel.textContent = currentMeta.emailLabel;
+    emailField.placeholder = currentMeta.placeholder;
+  }
+
+  // Hide Google Sign-In for Platform Admin
+  const googleAuthBox = document.getElementById('googleAuthBox');
+  if(googleAuthBox){
+    googleAuthBox.style.display = role === 'platform-admin' ? 'none' : '';
+  }
+}
+
+
+/* ==========================================================
+   SHOW / HIDE PASSWORD
+   Every .pw-toggle button sits next to an input and flips
+   its type between "password" and "text".
+   ========================================================== */
+const EYE_ICON =
+  '<svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M1 10s3.5-6 9-6 9 6 9 6-3.5 6-9 6-9-6-9-6Z" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/><circle cx="10" cy="10" r="2.6" stroke="currentColor" stroke-width="1.4"/></svg>';
+
+const EYE_OFF_ICON =
+  '<svg viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M2.5 2.5l15 15M8.3 8.4a2.6 2.6 0 0 0 3.4 3.4M5.6 5.7C3.4 7 1 10 1 10s3.5 6 9 6c1.4 0 2.7-.4 3.8-1M12.3 4.3C11.6 4.1 10.8 4 10 4c-5.5 0-9 6-9 6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function initPasswordToggles(){
+  document.querySelectorAll('.pw-toggle').forEach(btn => {
+    const input = document.getElementById(btn.dataset.target);
+    if(!input) return;
+
+    btn.innerHTML = EYE_ICON;
+
+    btn.addEventListener('click', () => {
+      const showing = input.type === 'text';
+      input.type = showing ? 'password' : 'text';
+      btn.innerHTML = showing ? EYE_ICON : EYE_OFF_ICON;
+      btn.setAttribute('aria-label', showing ? 'Show password' : 'Hide password');
+      input.focus({ preventScroll:true });
+    });
+  });
+}
+
+
+/* ---------- error helpers ---------- */
+function showError(box, message){
+  if(!box) return;
+  box.textContent = message;
+  box.classList.add('show');
+}
+
+function hideError(box){
+  if(!box) return;
+  box.classList.remove('show');
+}
+
+
