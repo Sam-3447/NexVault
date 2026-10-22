@@ -310,3 +310,118 @@ function hideError(box){
 }
 
 
+/* ==========================================================
+   SIGN UP — register a new company
+   Saves the company as "pending", then plays the success
+   screen where a grid of boxes clears away to reveal
+   the message.
+   ========================================================== */
+function initSignUpForm(){
+  const form = document.getElementById('signupForm');
+  if(!form) return;
+
+  const companyName = document.getElementById('companyName');
+  const contactName = document.getElementById('contactName');
+  const workEmail   = document.getElementById('workEmail');
+  const warehouses  = document.getElementById('warehouseCount');
+  const password    = document.getElementById('newPassword');
+  const confirm     = document.getElementById('confirmPassword');
+  const btn         = form.querySelector('.enter-btn');
+  const btnText     = btn.querySelector('.btn-text');
+  const errorBox    = document.getElementById('formError');
+
+  const fields = [companyName, contactName, workEmail, warehouses, password, confirm];
+
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    let valid = true;
+    hideError(errorBox);
+    fields.forEach(field => field.classList.remove('field-error'));
+
+    // every field is required
+    fields.forEach(field => {
+      if(!field.value.trim()){
+        field.classList.add('field-error');
+        valid = false;
+      }
+    });
+
+    if(workEmail.value && !workEmail.validity.valid){
+      workEmail.classList.add('field-error');
+      valid = false;
+    }
+
+    if(!valid){
+      showError(errorBox, 'Please fill in every field with a valid value.');
+      const firstInvalid = form.querySelector('.field-error');
+      if(firstInvalid) firstInvalid.focus();
+      return;
+    }
+
+    if(password.value.length < 6){
+      password.classList.add('field-error');
+      showError(errorBox, 'Choose a password of at least 6 characters.');
+      password.focus();
+      return;
+    }
+
+    if(password.value !== confirm.value){
+      confirm.classList.add('field-error');
+      showError(errorBox, 'The two passwords do not match.');
+      confirm.focus();
+      return;
+    }
+
+    const emailValue = workEmail.value.trim().toLowerCase();
+    btn.disabled = true;
+    btnText.textContent = 'SENDING…';
+
+    const regUrl = typeof getApiUrl === 'function' ? getApiUrl('/api/auth/register') : '/api/auth/register';
+
+    try {
+      const res = await fetch(regUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          companyName: companyName.value.trim(),
+          contactName: contactName.value.trim(),
+          workEmail: emailValue,
+          warehouseCount: parseInt(warehouses.value, 10),
+          password: password.value
+        })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        btn.disabled = false;
+        btnText.textContent = 'REQUEST WORKSPACE';
+        workEmail.classList.add('field-error');
+        showError(errorBox, data.message || 'Registration could not be completed. Please try again.');
+        workEmail.focus();
+        return;
+      }
+
+      const ref = data.reference || ('NV-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000));
+      const refSlot = document.getElementById('successRef');
+      if (refSlot) refSlot.textContent = ref;
+
+      playSuccessScreen(companyName.value.trim(), ref);
+    } catch (netErr) {
+      btn.disabled = false;
+      btnText.textContent = 'REQUEST WORKSPACE';
+      showError(errorBox, 'Could not connect to the backend server. Please check your connection.');
+    }
+  });
+
+  fields.forEach(field => {
+    field.addEventListener('input', () => {
+      field.classList.remove('field-error');
+      hideError(errorBox);
+    });
+  });
+}
+
+
