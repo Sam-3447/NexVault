@@ -425,3 +425,71 @@ function initSignUpForm(){
 }
 
 
+/* ==========================================================
+   SUCCESS SCREEN
+   Fills the screen with boxes, clears them one by one,
+   then reveals the message underneath.
+   ========================================================== */
+function playSuccessScreen(company, customRef){
+  const screen = document.getElementById('successScreen');
+  const boxWrap = document.getElementById('successBoxes');
+  const message = document.getElementById('successMessage');
+  const nameSlot = document.getElementById('successCompany');
+  const refSlot = document.getElementById('successRef');
+
+  if(!screen || !boxWrap || !message) return;
+
+  if(nameSlot) nameSlot.textContent = company;
+  if(refSlot) refSlot.textContent = customRef || makeReference();
+
+  // how many rows fit the screen, 12 boxes per row
+  const columns = 12;
+  const boxSize = window.innerWidth / columns;
+  const rows = Math.ceil(window.innerHeight / boxSize) + 1;
+  const total = columns * rows;
+
+  boxWrap.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+  boxWrap.innerHTML = '';
+
+  for(let i = 0; i < total; i++){
+    boxWrap.appendChild(document.createElement('span'));
+  }
+
+  screen.classList.add('active');
+  document.body.style.overflow = 'hidden';
+
+  const boxes = Array.from(boxWrap.querySelectorAll('span'));
+  const reduceMotion =
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if(reduceMotion){
+    boxes.forEach(box => box.classList.add('box-hide'));
+    message.classList.add('show');
+    return;
+  }
+
+  // same idea as the landing page: one box at a time
+  const blockDelay = 18;
+
+  boxes.forEach((box, index) => {
+    setTimeout(() => {
+      box.classList.add('box-hide');
+    }, index * blockDelay);
+  });
+
+  const lastBox = (boxes.length - 1) * blockDelay;
+
+  setTimeout(() => {
+    message.classList.add('show');
+  }, lastBox + 400);
+}
+
+
+/* ---------- a reference number for the request ---------- */
+function makeReference(){
+  const now = new Date();
+  const year = now.getFullYear();
+  const random = Math.floor(1000 + Math.random() * 9000);
+  return `NV-${year}-${random}`;
+}
+
