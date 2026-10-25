@@ -249,3 +249,107 @@ function initPasscodeModal(){
    4-digit site passcode. We fake the masked look ourselves and keep
    the real digits in a data attribute for validation on submit.
    --------------------------------------------------------------- */
+function maskPasscodeInput(field){
+  field.dataset.real = '';
+
+  field.addEventListener('input', function(event){
+    const cursorWasAtEnd = field.selectionStart === field.value.length;
+
+    // figure out the real digits from whatever the user just typed
+    const typed = field.value;
+    const prevMasked = field.dataset.masked || '';
+    let real = field.dataset.real || '';
+
+    if(typed.length > prevMasked.length){
+      // characters were added — the new ones are real input, not dots
+      const added = typed.slice(prevMasked.length).replace(/[^0-9]/g, '');
+      real += added;
+    }else{
+      // characters were removed
+      real = real.slice(0, typed.length);
+    }
+
+    real = real.slice(0, 12); // reasonable upper bound
+
+    const masked = '•'.repeat(real.length);
+    field.dataset.real = real;
+    field.dataset.masked = masked;
+    field.value = masked;
+
+    if(cursorWasAtEnd){
+      field.setSelectionRange(masked.length, masked.length);
+    }
+  });
+}
+
+
+function realPasscodeValue(field){
+  return field && field.dataset.real ? field.dataset.real : '';
+}
+
+
+function checkPasscode(){
+  const field = document.getElementById('siteCode');
+  const entered = realPasscodeValue(field).trim();
+
+  if(!chosenWarehouse) return;
+
+  if(!entered){
+    showPassError('Enter the passcode for this warehouse.');
+    return;
+  }
+
+  if(entered !== chosenWarehouse.passcode){
+    wrongAttempts++;
+    showPassError(
+      wrongAttempts >= 3
+        ? 'Still not right. Check the code issued for this site.'
+        : 'That passcode does not match this warehouse.'
+    );
+    field.value = '';
+    field.dataset.real = '';
+    field.dataset.masked = '';
+    field.focus();
+    return;
+  }
+
+  // Correct: remember which warehouse is open, then go to the floor.
+  localStorage.setItem(FLOOR_KEYS.active, chosenWarehouse.id);
+  localStorage.setItem(FLOOR_KEYS.unlocked, chosenWarehouse.id);
+  try {
+    sessionStorage.removeItem('nexvault-admin-view');
+  } catch(e){}
+
+  const button = document.getElementById('passSubmit');
+  if(button){
+    button.disabled = true;
+    button.textContent = 'OPENING…';
+  }
+
+  window.setTimeout(function(){
+    window.location.href = 'warehouse-floor.html';
+  }, 350);
+}
+
+
+function showPassError(message){
+  const box = document.getElementById('passError');
+  const panel = document.querySelector('#passModal .modal-panel');
+
+  if(box){
+    box.textContent = message;
+    box.hidden = false;
+  }
+
+  if(panel){
+    panel.classList.remove('shake');
+    void panel.offsetWidth;          // restart the animation
+    panel.classList.add('shake');
+  }
+}
+
+
+function hidePassError(){
+  const box = document.getElementById('passError');
+  if(box) box.hidden = true;
+}
