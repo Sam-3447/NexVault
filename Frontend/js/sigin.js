@@ -92,3 +92,81 @@ function initSignInForm(){
 
   let role = getSelectedRole();
 
+  function applyRole(newRole){
+    role = newRole;
+    try { localStorage.setItem(STORAGE.role, newRole); } catch(e){}
+    if(window.history && window.history.replaceState){
+      const url = new URL(window.location.href);
+      url.searchParams.set('role', newRole);
+      window.history.replaceState({}, '', url);
+    }
+    showRoleOnCard(newRole);
+  }
+
+  // Bind interactive in-page role switcher pills
+  document.querySelectorAll('[data-role-btn]').forEach(pill => {
+    pill.addEventListener('click', () => {
+      applyRole(pill.dataset.roleBtn);
+    });
+  });
+
+  applyRole(role);
+
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault();
+
+    let valid = true;
+    hideError(errorBox);
+    [email, password].forEach(field => field.classList.remove('field-error'));
+
+    if(!email.value || !email.validity.valid){
+      email.classList.add('field-error');
+      valid = false;
+    }
+    if(!password.value){
+      password.classList.add('field-error');
+      valid = false;
+    }
+    if(!valid){
+      const firstInvalid = form.querySelector('.field-error');
+      if(firstInvalid) firstInvalid.focus();
+      return;
+    }
+
+    btn.disabled = true;
+    btnText.textContent = 'VERIFYING…';
+
+    // Short pause so the state change is visible.
+    setTimeout(async () => {
+
+      const result = await checkCredentials(
+        role,
+        email.value.trim().toLowerCase(),
+        password.value
+      );
+
+      if(result.ok){
+        startSession(result.session);
+        const destination = result.session.role === 'platform-admin'
+          ? 'platform-admin.html'
+          : (ROLE_DESTINATIONS[result.session.role || role] || 'index.html');
+        window.location.href = destination;
+        return;
+      }
+
+      btnText.textContent = 'ENTER WORKSPACE';
+      btn.disabled = false;
+      showError(errorBox, result.message);
+      password.value = '';
+      password.focus();
+
+    }, 600);
+  });
+
+  [email, password].forEach(field => {
+    field.addEventListener('input', () => {
+      field.classList.remove('field-error');
+      hideError(errorBox);
+    });
+  });
+}
