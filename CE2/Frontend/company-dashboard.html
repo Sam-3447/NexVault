@@ -187,6 +187,59 @@
   </section>
 
 
+  <!-- ================= 02. PROVISIONING QUEUE ================= -->
+  <section class="view" data-section="requests">
+
+    <div class="ledger-titlebar">
+      <div class="title-left">
+        <div class="section-tag">
+          <span class="tag-code">QUEUE-02</span>
+          <span>CAPACITY REQUISITIONS PIPELINE</span>
+        </div>
+        <h1>Provisioning Queue</h1>
+        <p class="ledger-desc">Facility additions and decommissioning requests require platform engineering clearance before warehouse slot maps and supervisor credentials go live.</p>
+      </div>
+      <div class="title-right">
+        <button class="b2b-btn b2b-btn-primary" data-open-request type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Provision New Warehouse</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Request Filter Tabs -->
+    <div class="req-toolbar">
+      <div class="filter-group">
+        <button class="filter-pill on" data-reqfilter="open" type="button">
+          <span>FACILITY ADDITIONS</span>
+        </button>
+        <button class="filter-pill" data-reqfilter="delete" type="button">
+          <span>DECOMMISSIONING REQUESTS</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="req-container" id="requestList"></div>
+
+  </section>
+
+</main>
+
+<!-- ================= INDUSTRIAL FOOTER ================= -->
+<footer class="b2b-footer">
+  <div class="footer-inner">
+    <div class="foot-col">
+      <div class="foot-brand">NEX<span>VAULT</span> ENTERPRISE WMS</div>
+      <div class="foot-meta">AUDITED VOLUMETRIC ALLOCATION ENGINE · ENTERPRISE OPERATIONS LEDGER</div>
+    </div>
+    <div class="foot-col foot-right">
+      <span>STOCK PLACEMENTS AND DISPATCHES ARE PROCESSED ON-SITE BY CERTIFIED SUPERVISORS.</span>
+      <span class="view-only-tag">LEDGER ACCESS: STRICTLY READ-ONLY</span>
+    </div>
+  </div>
+</footer>
+
+
 
 </body>
 </html>
