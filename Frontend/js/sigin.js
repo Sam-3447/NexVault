@@ -170,3 +170,99 @@ function initSignInForm(){
     });
   });
 }
+
+
+/* ---------- the actual access check ---------- */
+async function checkCredentials(role, emailValue, passwordValue){
+  try {
+    const loginUrl = typeof getApiUrl === 'function' ? getApiUrl('/api/auth/login') : '/api/auth/login';
+    const res = await fetch(loginUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: emailValue, password: passwordValue, role })
+    });
+    const data = await res.json();
+    if(res.ok && data.success && data.token){
+      try { localStorage.setItem('nexvault-jwt', data.token); } catch(err){}
+      return {
+        ok: true,
+        session: data.user
+      };
+    }
+    return {
+      ok: false,
+      message: data.message || 'Authentication failed.'
+    };
+  } catch(netErr) {
+    console.warn('Backend not reached:', netErr);
+    return {
+      ok: false,
+      message: 'Could not connect to authentication server. Please ensure backend is running.'
+    };
+  }
+}
+
+
+/* ---------- remember who is signed in ---------- */
+function startSession(session){
+  try{
+    localStorage.setItem(STORAGE.session, JSON.stringify(session));
+  }catch(err){
+    console.warn('Could not save session:', err);
+  }
+}
+
+
+/* ---------- show the chosen role on the card ---------- */
+function showRoleOnCard(role){
+  const banner = document.getElementById('roleBanner');
+  const label = document.getElementById('roleLabel');
+  if(label) label.textContent = ROLE_LABELS[role] || 'Company access';
+  if(banner) banner.hidden = false;
+
+  // Update In-Page Interactive Role Switcher Pills
+  document.querySelectorAll('[data-role-btn]').forEach(pill => {
+    pill.classList.toggle('active', pill.dataset.roleBtn === role);
+  });
+
+  const activeBadge = document.getElementById('roleActiveBadge');
+  const destText = document.getElementById('roleDestText');
+
+  const roleMeta = {
+    'company-admin': {
+      badge: 'COMPANY ADMIN',
+      desc: 'Routes to multi-facility overview & facility ledger.',
+      emailLabel: 'ORGANIZATION EMAIL',
+      placeholder: 'Enter company email (e.g. ops@harborbell.com)'
+    },
+    'supervisor': {
+      badge: 'SITE SUPERVISOR',
+      desc: 'Routes to warehouse site passcode picker (Mohali, Chandigarh, Patiala).',
+      emailLabel: 'SUPERVISOR / COMPANY EMAIL',
+      placeholder: 'Enter authorized email (e.g. ops@harborbell.com)'
+    },
+    'platform-admin': {
+      badge: 'PLATFORM ADMIN',
+      desc: 'Routes to platform administration console (approvals & metrics).',
+      emailLabel: 'ADMIN EMAIL',
+      placeholder: 'admin@nexvault.internal'
+    }
+  };
+
+  const currentMeta = roleMeta[role] || roleMeta['company-admin'];
+  if(activeBadge) activeBadge.textContent = currentMeta.badge;
+  if(destText) destText.textContent = currentMeta.desc;
+
+  const emailField = document.getElementById('orgEmail');
+  const emailLabel = document.querySelector('label[for="orgEmail"]');
+  if(emailField && emailLabel){
+    emailLabel.textContent = currentMeta.emailLabel;
+    emailField.placeholder = currentMeta.placeholder;
+  }
+
+  // Hide Google Sign-In for Platform Admin
+  const googleAuthBox = document.getElementById('googleAuthBox');
+  if(googleAuthBox){
+    googleAuthBox.style.display = role === 'platform-admin' ? 'none' : '';
+  }
+}
