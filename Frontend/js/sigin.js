@@ -353,3 +353,92 @@ function initSignUpForm(){
       valid = false;
     }
 
+    if(!valid){
+      showError(errorBox, 'Please fill in every field with a valid value.');
+      const firstInvalid = form.querySelector('.field-error');
+      if(firstInvalid) firstInvalid.focus();
+      return;
+    }
+
+    if(password.value.length < 6){
+      password.classList.add('field-error');
+      showError(errorBox, 'Choose a password of at least 6 characters.');
+      password.focus();
+      return;
+    }
+
+    if(password.value !== confirm.value){
+      confirm.classList.add('field-error');
+      showError(errorBox, 'The two passwords do not match.');
+      confirm.focus();
+      return;
+    }
+
+    const emailValue = workEmail.value.trim().toLowerCase();
+    btn.disabled = true;
+    btnText.textContent = 'SENDING…';
+
+    const regUrl = typeof getApiUrl === 'function' ? getApiUrl('/api/auth/register') : '/api/auth/register';
+
+    try {
+      const res = await fetch(regUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          companyName: companyName.value.trim(),
+          contactName: contactName.value.trim(),
+          workEmail: emailValue,
+          warehouseCount: parseInt(warehouses.value, 10),
+          password: password.value
+        })
+      });
+
+      const data = await res.json();
+
+      if (!res.ok || !data.success) {
+        btn.disabled = false;
+        btnText.textContent = 'REQUEST WORKSPACE';
+        workEmail.classList.add('field-error');
+        showError(errorBox, data.message || 'Registration could not be completed. Please try again.');
+        workEmail.focus();
+        return;
+      }
+
+      const ref = data.reference || ('NV-' + new Date().getFullYear() + '-' + Math.floor(1000 + Math.random() * 9000));
+      const refSlot = document.getElementById('successRef');
+      if (refSlot) refSlot.textContent = ref;
+
+      playSuccessScreen(companyName.value.trim(), ref);
+    } catch (netErr) {
+      btn.disabled = false;
+      btnText.textContent = 'REQUEST WORKSPACE';
+      showError(errorBox, 'Could not connect to the backend server. Please check your connection.');
+    }
+  });
+
+  fields.forEach(field => {
+    field.addEventListener('input', () => {
+      field.classList.remove('field-error');
+      hideError(errorBox);
+    });
+  });
+}
+
+
+/* ==========================================================
+   SUCCESS SCREEN
+   Fills the screen with boxes, clears them one by one,
+   then reveals the message underneath.
+   ========================================================== */
+function playSuccessScreen(company, customRef){
+  const screen = document.getElementById('successScreen');
+  const boxWrap = document.getElementById('successBoxes');
+  const message = document.getElementById('successMessage');
+  const nameSlot = document.getElementById('successCompany');
+  const refSlot = document.getElementById('successRef');
+
+  if(!screen || !boxWrap || !message) return;
+
+  if(nameSlot) nameSlot.textContent = company;
+  if(refSlot) refSlot.textContent = customRef || makeReference();
+
