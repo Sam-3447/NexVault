@@ -541,3 +541,85 @@ async function initGoogleAuth() {
     return;
   }
 
+  // Load Google SDK if not already present
+  if (typeof google === 'undefined' || !google.accounts) {
+    await new Promise((resolve) => {
+      const script = document.createElement('script');
+      script.src = 'https://accounts.google.com/gsi/client';
+      script.async = true;
+      script.defer = true;
+      script.onload = resolve;
+      document.head.appendChild(script);
+    });
+  }
+
+  try {
+    google.accounts.id.initialize({
+      client_id: clientId,
+      callback: handleGoogleAuthCallback,
+      auto_select: false
+    });
+
+    google.accounts.id.renderButton(host, {
+      type: 'standard',
+      shape: 'rectangular',
+      theme: 'outline',
+      text: 'signin_with',
+      size: 'large',
+      logo_alignment: 'left',
+      width: 320
+    });
+  } catch (err) {
+    console.warn('[Google Auth Button Error]', err);
+  }
+}
+
+async function handleGoogleAuthCallback(response) {
+  const errorBox = document.getElementById('formError');
+  if (!response || !response.credential) {
+    showError(errorBox, 'Google authentication failed or was cancelled.');
+    return;
+  }
+
+  hideError(errorBox);
+  const role = typeof getSelectedRole === 'function' ? getSelectedRole() : 'company-admin';
+  if (role === 'platform-admin') {
+    showError(errorBox, 'Sign in with Google is not available for Platform Admin.');
+    return;
+  }
+
+  try {
+    const url = typeof getApiUrl === 'function' ? getApiUrl('/api/auth/google') : '/api/auth/google';
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        credential: response.credential,
+        role: role
+      })
+    });
+
+    const data = await res.json();
+
+    if (!data.success) {
+      showError(errorBox, data.message || 'Google authentication was declined.');
+      return;
+    }
+
+    // Existing approved company or platform admin: Save token and session
+    if (data.token) {
+      try { localStorage.setItem('nexvault-jwt', data.token); } catch (e) {}
+    }
+
+    if (data.user) {
+      startSession(data.user);
+      const destination = data.user.role === 'platform-admin'
+        ? 'platform-admin.html'
+        : (ROLE_DESTINATIONS[data.user.role || role] || 'company-dashboard.html');
+      window.location.href = destination;
+    }
+  } catch (err) {
+    console.error('[Google Auth Error]', err);
+    showError(errorBox, 'Could not reach NEXVAULT server. Please check your internet connection.');
+  }
+}
