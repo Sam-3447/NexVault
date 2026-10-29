@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NEXVAULT — Enterprise Facility Ledger</title>
+<meta name="description" content="Company-wide warehouse ledger and multi-facility inventory allocation oversight.">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/admin.css">
+</head>
+<body>
+
+<div class="page-grid" aria-hidden="true"></div>
+
+<!-- ================= TOP B2B APP BAR ================= -->
+<header class="b2b-header">
+  <div class="header-inner">
+    
+    <!-- Brand & System Status -->
+    <div class="brand-block">
+      <a href="index.html" class="b2b-brand">
+        <span class="brand-square">NV</span>
+        <span class="brand-name">NEX<span>VAULT</span></span>
+        <span class="brand-divider">/</span>
+        <span class="brand-sub">ENTERPRISE LEDGER</span>
+      </a>
+      <div class="sys-badge">
+        <span class="live-dot"></span>
+        <span>TELEMETRY LIVE</span>
+      </div>
+    </div>
+
+    <!-- Navigation Segmented Tabs (Clean SVG Icons, No Emojis) -->
+    <nav class="b2b-nav" role="tablist">
+      <button class="b2b-nav-item active" data-view="overview" type="button" role="tab">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
+        <span>FACILITY OVERSIGHT</span>
+      </button>
+      <button class="b2b-nav-item" data-view="requests" type="button" role="tab">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        <span>PROVISIONING QUEUE</span>
+        <span class="count" id="reqCount" hidden>0</span>
+      </button>
+    </nav>
+
+    <!-- Organization Context & User Capsule -->
+    <div class="b2b-user-area">
+      <div class="org-meta">
+        <span class="org-label">ORGANIZATION</span>
+        <strong class="org-name" id="companyName">Company</strong>
+      </div>
+      <div class="user-pill">
+        <div class="user-avatar" id="whoAmI">—</div>
+        <div class="user-details">
+          <span class="user-role-label">COMPANY ADMIN</span>
+          <span class="user-status-text">Authorized Portal</span>
+        </div>
+      </div>
+      <button type="button" class="b2b-signout-btn" id="signOutBtn" title="Sign out of enterprise ledger">
+        <span>EXIT</span>
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+      </button>
+    </div>
+
+  </div>
+</header>
