@@ -442,3 +442,102 @@ function playSuccessScreen(company, customRef){
   if(nameSlot) nameSlot.textContent = company;
   if(refSlot) refSlot.textContent = customRef || makeReference();
 
+  // how many rows fit the screen, 12 boxes per row
+  const columns = 12;
+  const boxSize = window.innerWidth / columns;
+  const rows = Math.ceil(window.innerHeight / boxSize) + 1;
+  const total = columns * rows;
+
+  boxWrap.style.gridTemplateRows = `repeat(${rows}, 1fr)`;
+  boxWrap.innerHTML = '';
+
+  for(let i = 0; i < total; i++){
+    boxWrap.appendChild(document.createElement('span'));
+  }
+
+  screen.classList.add('active');
+  document.body.style.overflow = 'hidden';
+
+  const boxes = Array.from(boxWrap.querySelectorAll('span'));
+  const reduceMotion =
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if(reduceMotion){
+    boxes.forEach(box => box.classList.add('box-hide'));
+    message.classList.add('show');
+    return;
+  }
+
+  // same idea as the landing page: one box at a time
+  const blockDelay = 18;
+
+  boxes.forEach((box, index) => {
+    setTimeout(() => {
+      box.classList.add('box-hide');
+    }, index * blockDelay);
+  });
+
+  const lastBox = (boxes.length - 1) * blockDelay;
+
+  setTimeout(() => {
+    message.classList.add('show');
+  }, lastBox + 400);
+}
+
+
+/* ---------- a reference number for the request ---------- */
+function makeReference(){
+  const now = new Date();
+  const year = now.getFullYear();
+  const random = Math.floor(1000 + Math.random() * 9000);
+  return `NV-${year}-${random}`;
+}
+
+/* ==========================================================
+   GOOGLE AUTHENTICATION (Google Identity Services)
+   ========================================================== */
+async function initGoogleAuth() {
+  const host = document.getElementById('googleBtnHost');
+  if (!host) return;
+
+  const currentRole = typeof getSelectedRole === 'function' ? getSelectedRole() : 'company-admin';
+  const googleAuthBox = document.getElementById('googleAuthBox');
+  if (googleAuthBox && currentRole === 'platform-admin') {
+    googleAuthBox.style.display = 'none';
+  }
+
+  let clientId = window.__GOOGLE_CLIENT_ID__ || null;
+
+  if (!clientId) {
+    try {
+      const url = typeof getApiUrl === 'function' ? getApiUrl('/api/auth/google/client-id') : '/api/auth/google/client-id';
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.clientId && !data.clientId.includes('your-google-client-id')) {
+          clientId = data.clientId;
+        }
+      }
+    } catch (e) {
+      console.warn('[Google Auth Init Note]', e);
+    }
+  }
+
+  // If no client ID configured yet, display a placeholder button with clear guidance
+  if (!clientId) {
+    host.innerHTML = `
+      <button type="button" class="google-btn-fake" style="display:flex;align-items:center;justify-content:center;gap:10px;width:100%;max-width:320px;padding:9px 16px;background:#ffffff;border:1px solid #dadce0;border-radius:4px;font-family:inherit;font-size:14px;font-weight:500;color:#3c4043;cursor:pointer;box-shadow:0 1px 2px rgba(0,0,0,0.06);transition:background 0.2s;">
+        <svg width="18" height="18" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.637-.057-1.251-.164-1.84H9v3.481h4.844c-.209 1.125-.843 2.078-1.796 2.717v2.258h2.908c1.702-1.567 2.684-3.874 2.684-6.616z"/><path fill="#34A853" d="M9 18c2.43 0 4.467-.806 5.956-2.184l-2.908-2.258c-.806.54-1.837.86-3.048.86-2.344 0-4.328-1.584-5.036-3.711H.957v2.332C2.438 15.983 5.482 18 9 18z"/><path fill="#FBBC05" d="M3.964 10.707c-.18-.54-.282-1.117-.282-1.707s.102-1.167.282-1.707V4.961H.957C.347 6.175 0 7.55 0 9s.347 2.825.957 4.039l3.007-2.332z"/><path fill="#EA4335" d="M9 3.58c1.321 0 2.508.454 3.44 1.345l2.582-2.58C13.463.891 11.426 0 9 0 5.482 0 2.438 2.017.957 4.961L3.964 7.293C4.672 5.166 6.656 3.58 9 3.58z"/></svg>
+        <span>Sign in with Google</span>
+      </button>
+    `;
+    const btn = host.querySelector('.google-btn-fake');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        const errorBox = document.getElementById('formError');
+        showError(errorBox, 'Google Client ID is not configured yet. Add GOOGLE_CLIENT_ID to your .env file.');
+      });
+    }
+    return;
+  }
+
