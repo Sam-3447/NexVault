@@ -67,3 +67,89 @@
 
   </div>
 </header>
+
+<!-- Demo Session Banner (hidden when signed in) -->
+<div class="demo-banner" id="demoBanner" hidden>
+  <div class="demo-banner-content">
+    <span class="demo-tag">DEMO PREVIEW</span>
+    <span>Viewing corporate ledger in unauthenticated demo session.</span>
+    <a href="signin.html">Sign in with Organization Credentials →</a>
+  </div>
+</div>
+
+<!-- ================= MAIN WORKSPACE ================= -->
+<main class="ledger-main">
+
+  <!-- ================= 01. FACILITY OVERVIEW ================= -->
+  <section class="view on" data-section="overview">
+
+    <!-- Section Titlebar -->
+    <div class="ledger-titlebar">
+      <div class="title-left">
+        <div class="section-tag">
+          <span class="tag-code">LEDGER-01</span>
+          <span>MULTI-FACILITY OPERATIONS</span>
+        </div>
+        <h1>Warehouse Oversight</h1>
+        <p class="ledger-desc" id="ledgerSummary">Synchronizing multi-site storage allocation and live occupancy figures…</p>
+      </div>
+      <div class="title-right">
+        <button class="b2b-btn b2b-btn-primary" data-open-request type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Provision New Warehouse</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Operational KPI Matrix (5 metrics) -->
+    <div class="kpi-grid">
+
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">ACTIVE SITES</span>
+          <span class="kpi-badge neutral">OPERATIONAL</span>
+        </div>
+        <div class="kpi-metric"><b id="statSites">—</b></div>
+        <div class="kpi-foot">
+          <span class="kpi-sub">Facilities under management</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">PROVISIONING QUEUE</span>
+          <span class="kpi-badge amber">IN REVIEW</span>
+        </div>
+        <div class="kpi-metric"><b id="statRequests">—</b></div>
+        <div class="kpi-foot">
+          <span class="kpi-sub">Awaiting platform approval</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">AVG UTILIZATION</span>
+          <span class="kpi-badge terracotta">VOLUMETRIC</span>
+        </div>
+        <div class="kpi-metric"><b id="statUtil">—</b></div>
+        <div class="kpi-foot">
+          <span class="kpi-sub">Average fleet occupancy</span>
+        </div>
+      </div>
+
+      <div class="kpi-card">
+        <div class="kpi-head">
+          <span class="kpi-label">TOTAL CAPACITY</span>
+          <span class="kpi-badge neutral">SLOTS</span>
+        </div>
+        <div class="kpi-metric"><b id="statSlots">—</b></div>
+        <div class="kpi-foot">
+          <span class="kpi-sub">Total managed slot positions</span>
+        </div>
+      </div>
+
+      <div class="kpi-card" id="statWaitingCard">
+        <div class="kpi-head">
+          <span class="kpi-label">STAGING QUEUE</span>
+          <span class="kpi-badge warn">DOCK PENDING</span>
+        </div>
