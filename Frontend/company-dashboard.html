@@ -153,3 +153,72 @@
           <span class="kpi-label">STAGING QUEUE</span>
           <span class="kpi-badge warn">DOCK PENDING</span>
         </div>
+        <div class="kpi-metric"><b id="statWaiting">—</b></div>
+        <div class="kpi-foot">
+          <span class="kpi-sub">Pallets awaiting rack slot</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Ledger Filter Toolbar -->
+    <div class="b2b-toolbar">
+      <div class="toolbar-search">
+        <svg class="search-ico" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="siteSearchInput" placeholder="Filter by facility name, region, or warehouse code (e.g. WH-01)…" autocomplete="off">
+      </div>
+      <div class="toolbar-filters">
+        <span class="filter-label">FILTER:</span>
+        <div class="filter-group">
+          <button class="filter-pill on" data-filter="all" type="button">ALL SITES</button>
+          <button class="filter-pill" data-filter="busy" type="button">OVER 65% FULL</button>
+          <button class="filter-pill" data-filter="roomy" type="button">UNDER 40% FULL</button>
+        </div>
+      </div>
+      <div class="toolbar-telemetry">
+        <span class="telemetry-dot"></span>
+        <span id="liveNote">Figures synchronized live from floor activity</span>
+      </div>
+    </div>
+
+    <!-- Facility Cards Grid -->
+    <div class="facilities-grid" id="siteGrid"></div>
+
+  </section>
+
+
+  <!-- ================= 02. PROVISIONING QUEUE ================= -->
+  <section class="view" data-section="requests">
+
+    <div class="ledger-titlebar">
+      <div class="title-left">
+        <div class="section-tag">
+          <span class="tag-code">QUEUE-02</span>
+          <span>CAPACITY REQUISITIONS PIPELINE</span>
+        </div>
+        <h1>Provisioning Queue</h1>
+        <p class="ledger-desc">Facility additions and decommissioning requests require platform engineering clearance before warehouse slot maps and supervisor credentials go live.</p>
+      </div>
+      <div class="title-right">
+        <button class="b2b-btn b2b-btn-primary" data-open-request type="button">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>Provision New Warehouse</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Request Filter Tabs -->
+    <div class="req-toolbar">
+      <div class="filter-group">
+        <button class="filter-pill on" data-reqfilter="open" type="button">
+          <span>FACILITY ADDITIONS</span>
+        </button>
+        <button class="filter-pill" data-reqfilter="delete" type="button">
+          <span>DECOMMISSIONING REQUESTS</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="req-container" id="requestList"></div>
+
+  </section>
