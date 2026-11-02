@@ -315,3 +315,69 @@
   </div>
 </div>
 
+<!-- ================= DECOMMISSION WAREHOUSE MODAL ================= -->
+<div class="b2b-modal" id="deleteModal">
+  <div class="b2b-modal-dialog dialog-compact">
+    <div class="modal-header">
+      <div>
+        <div class="dialog-tag tag-danger">DECOMMISSIONING REQUISITION</div>
+        <h3>Request Site Removal</h3>
+        <p class="dialog-sub">Transmitted to the platform administrative queue. The facility remains accessible until final signoff.</p>
+      </div>
+      <button class="dialog-close" data-close type="button" aria-label="Close dialog">✕</button>
+    </div>
+    <div class="modal-content">
+      <div class="decommission-warning">
+        <span class="warn-symbol">⚠️</span>
+        <div>
+          Confirm submitting a decommissioning proposal for <strong id="deleteCity">this facility</strong>? Outstanding slot balances should be cleared prior to decommissioning.
+        </div>
+      </div>
+      <div class="dialog-btn-row">
+        <button class="b2b-btn b2b-btn-secondary" data-close type="button" style="flex:1">CANCEL</button>
+        <button class="b2b-btn b2b-btn-danger" id="deleteConfirm" type="button" style="flex:1.4">TRANSMIT REMOVAL REQUEST</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ================= RENAME WAREHOUSE MODAL ================= -->
+<div class="b2b-modal" id="renameModal">
+  <div class="b2b-modal-dialog dialog-mid">
+    <div class="modal-header">
+      <div>
+        <div class="dialog-tag">FACILITY DIRECTORY UPDATE</div>
+        <h3>Update Facility Nomenclature</h3>
+        <p class="dialog-sub">Modify the official display designation and regional hub label across the corporate ledger.</p>
+      </div>
+      <button class="dialog-close" data-close type="button" aria-label="Close dialog">✕</button>
+    </div>
+    <div class="modal-content">
+      <form id="renameForm">
+        <div class="form-row">
+          <label for="renameWhId" class="field-title">REGISTERED FACILITY CODE</label>
+          <input id="renameWhId" class="b2b-input input-readonly" type="text" readonly>
+        </div>
+        <div class="form-row">
+          <label for="renameName" class="field-title">OFFICIAL FACILITY TITLE</label>
+          <input id="renameName" class="b2b-input" type="text" placeholder="e.g. Amazon — Northern Distribution Center" required>
+        </div>
+        <div class="form-row">
+          <label for="renameCity" class="field-title">REGIONAL HUB / CITY DESIGNATION</label>
+          <input id="renameCity" class="b2b-input" type="text" placeholder="e.g. New Delhi NCR" required>
+        </div>
+        <div id="renameError" class="form-error" hidden></div>
+        <div class="dialog-btn-row">
+          <button class="b2b-btn b2b-btn-secondary" data-close type="button" style="flex:1">CANCEL</button>
+          <button class="b2b-btn b2b-btn-primary" id="renameSubmit" type="submit" style="flex:1.2">SAVE SPECIFICATION</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<script src="js/api-config.js"></script>
+<script src="js/floor.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
