@@ -1341,3 +1341,120 @@ table.metrics-table td.flagged {
   color: var(--terracotta-dark);
 }
 
+/* =============================================================
+   8. INDUSTRIAL B2B FOOTER (Grounded at bottom)
+   ============================================================= */
+.b2b-footer {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  background: #ffffff;
+  padding: 16px 28px;
+  font-size: 11px;
+  color: var(--ink-muted);
+  flex-shrink: 0;
+}
+
+.footer-inner {
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+.foot-brand {
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--ink);
+}
+
+.foot-brand span {
+  color: var(--terracotta);
+}
+
+.foot-meta {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  margin-top: 2px;
+}
+
+.foot-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  text-align: right;
+  gap: 2px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.view-only-tag {
+  color: var(--terracotta);
+  font-weight: 700;
+}
+
+/* =============================================================
+   9. RESPONSIVE QUERIES
+   ============================================================= */
+@media (max-width: 1150px) {
+  .kpi-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .facilities-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 820px) {
+  .header-inner {
+    flex-wrap: wrap;
+    padding: 12px 18px;
+  }
+  .b2b-nav {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+  .ledger-main {
+    padding: 20px 18px 50px;
+  }
+  .kpi-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .facilities-grid {
+    grid-template-columns: 1fr;
+  }
+  .b2b-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .toolbar-search {
+    max-width: 100%;
+  }
+  .footer-inner {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+  .foot-right {
+    align-items: flex-start;
+    text-align: left;
+  }
+}
+
+@media (max-width: 500px) {
+  .kpi-grid {
+    grid-template-columns: 1fr;
+  }
+  .form-duo {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+  .ledger-titlebar .b2b-btn {
+    width: 100%;
+  }
+}
