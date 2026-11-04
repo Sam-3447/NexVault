@@ -546,3 +546,187 @@ h1 {
   gap: 8px;
   margin-bottom: 8px;
 }
+
+.kpi-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: var(--ink-muted);
+  text-transform: uppercase;
+}
+
+.kpi-badge {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 2px;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.kpi-badge.neutral { background: #f2efe8; color: var(--ink-soft); }
+.kpi-badge.amber { background: var(--amber-soft); color: var(--amber); border: 1px solid var(--amber-border); }
+.kpi-badge.terracotta { background: var(--terracotta-soft); color: var(--terracotta-dark); }
+.kpi-badge.warn { background: var(--red-soft); color: var(--red); border: 1px solid var(--red-border); }
+
+.kpi-metric {
+  margin-bottom: 4px;
+}
+
+.kpi-metric b {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+.kpi-foot {
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 6px;
+}
+
+.kpi-sub {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+#statWaitingCard.warn b {
+  color: var(--red);
+}
+
+/* =============================================================
+   4. B2B TOOLBAR: SEARCH & FILTERS
+   ============================================================= */
+.b2b-toolbar {
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 22px;
+  box-shadow: var(--shadow-sm);
+  flex-wrap: wrap;
+}
+
+.toolbar-search {
+  position: relative;
+  flex: 1;
+  min-width: 280px;
+  max-width: 420px;
+}
+
+.search-ico {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--ink-faint);
+  pointer-events: none;
+}
+
+.toolbar-search input {
+  width: 100%;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xs);
+  padding: 7px 10px 7px 30px;
+  font-size: 12px;
+  color: var(--ink);
+  transition: all 0.15s ease;
+}
+
+.toolbar-search input:focus {
+  outline: none;
+  background: #fff;
+  border-color: var(--ink);
+}
+
+.toolbar-filters {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.filter-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--ink-muted);
+}
+
+.filter-group {
+  display: flex;
+  background: #f1eee7;
+  border: 1px solid var(--border);
+  padding: 2px;
+  border-radius: var(--radius-xs);
+  gap: 2px;
+}
+
+.filter-pill {
+  background: transparent;
+  border: none;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  color: var(--ink-muted);
+  padding: 5px 11px;
+  border-radius: 2px;
+  transition: all 0.15s ease;
+}
+
+.filter-pill:hover {
+  color: var(--ink);
+}
+
+.filter-pill.on {
+  background: #ffffff;
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.toolbar-telemetry {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--ink-muted);
+}
+
+.telemetry-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--green);
+}
+
+/* =============================================================
+   5. B2B FACILITY LEDGER CARDS
+   ============================================================= */
+.facilities-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 18px;
+}
+
+.card {
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 18px;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  border-left: 4px solid var(--navy);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
