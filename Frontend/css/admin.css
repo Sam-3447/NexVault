@@ -908,3 +908,187 @@ table.metrics-table td.flagged {
   display: flex;
   align-items: center;
 }
+
+.copy-btn:hover {
+  color: var(--terracotta);
+}
+
+.note-box {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  line-height: 1.45;
+  background: var(--card-bg);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xs);
+  padding: 7px 9px;
+  margin-bottom: 14px;
+}
+
+.card-action-row {
+  display: flex;
+  gap: 6px;
+}
+
+.btn-card {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  padding: 6px 9px;
+  border-radius: var(--radius-xs);
+  border: 1px solid var(--border);
+  background: #ffffff;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  transition: all 0.15s ease;
+  flex: 1;
+}
+
+.btn-card:hover {
+  background: var(--bg-page);
+  border-color: var(--border-strong);
+}
+
+.btn-card-floor {
+  background: var(--ink);
+  color: #fff;
+  border-color: var(--ink);
+}
+
+.btn-card-floor:hover {
+  background: var(--navy);
+  border-color: var(--navy);
+  color: #fff;
+}
+
+.btn-card-danger:hover {
+  background: var(--red-soft);
+  color: var(--red);
+  border-color: var(--red-border);
+}
+
+/* =============================================================
+   6. PROVISIONING QUEUE TABLE & EMPTY STATE
+   ============================================================= */
+.req-toolbar {
+  margin: 12px 0 16px;
+}
+
+.req-container {
+  background: var(--panel-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: var(--shadow-sm);
+}
+
+.req-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.req-table th {
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: var(--ink-muted);
+  font-weight: 700;
+  text-transform: uppercase;
+  padding: 12px 18px;
+  background: var(--card-bg);
+  border-bottom: 1px solid var(--border);
+}
+
+.req-table td {
+  padding: 14px 18px;
+  font-size: 12px;
+  color: var(--ink);
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.req-table tr:last-child td {
+  border-bottom: none;
+}
+
+.req-table tr:hover td {
+  background: #faf8f5;
+}
+
+.req-table .ref {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 11px;
+  color: var(--terracotta-dark);
+  background: var(--terracotta-soft);
+  padding: 2px 7px;
+  border-radius: 2px;
+  display: inline-block;
+}
+
+.req-table .city {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.req-table .sub-line {
+  font-size: 11px;
+  color: var(--ink-muted);
+  margin-top: 2px;
+}
+
+/* Polished Empty State Card */
+.empty-state {
+  background: #ffffff;
+  padding: 48px 32px;
+  text-align: center;
+  color: var(--ink-muted);
+}
+
+.empty-state-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: var(--radius-sm);
+  background: #f4f1ea;
+  border: 1px solid var(--border);
+  color: var(--ink-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 16px;
+}
+
+.empty-state b {
+  color: var(--ink);
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 700;
+  display: block;
+  margin-bottom: 6px;
+}
+
+.empty-state p {
+  font-size: 12.5px;
+  color: var(--ink-muted);
+  max-width: 48ch;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+/* =============================================================
+   7. INDUSTRIAL B2B MODALS
+   ============================================================= */
+.b2b-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: rgba(27, 24, 21, 0.72);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
