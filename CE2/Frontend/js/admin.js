@@ -294,3 +294,101 @@ function renderSites(){
   });
 }
 
+function openRenameModal(id, currentName, currentCity){
+  const modal = document.getElementById('renameModal');
+  if(!modal) return;
+  document.getElementById('renameWhId').value = id;
+  document.getElementById('renameName').value = currentName || '';
+  document.getElementById('renameCity').value = currentCity || '';
+  const errBox = document.getElementById('renameError');
+  if(errBox) errBox.hidden = true;
+  modal.classList.add('on');
+}
+
+function initRenameModal(){
+  const modal = document.getElementById('renameModal');
+  const form = document.getElementById('renameForm');
+  if(!modal || !form) return;
+
+  modal.querySelectorAll('[data-close]').forEach(button => {
+    button.addEventListener('click', () => modal.classList.remove('on'));
+  });
+  modal.addEventListener('click', function(event){
+    if(event.target === modal) modal.classList.remove('on');
+  });
+
+  form.addEventListener('submit', async function(e){
+    e.preventDefault();
+    const whId = document.getElementById('renameWhId').value.trim();
+    const newName = document.getElementById('renameName').value.trim();
+    const newCity = document.getElementById('renameCity').value.trim();
+    const submitBtn = document.getElementById('renameSubmit');
+    const errBox = document.getElementById('renameError');
+
+    if(!newName){
+      if(errBox) { errBox.textContent = 'Please provide a facility name'; errBox.hidden = false; }
+      return;
+    }
+
+    submitBtn.disabled = true;
+    submitBtn.textContent = 'Saving…';
+
+    try {
+      const url = typeof getApiUrl === 'function' ? getApiUrl('/api/warehouse/rename') : '/api/warehouse/rename';
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ warehouseId: whId, newName, newCity })
+      });
+      const data = await res.json();
+      if(!data.success){
+        throw new Error(data.message || 'Could not rename warehouse');
+      }
+
+      // Update in memory directory
+      const found = WAREHOUSE_DIRECTORY.find(w => w.id === whId);
+      if(found){
+        found.name = newName;
+        if(newCity) found.city = newCity;
+      }
+      modal.classList.remove('on');
+      renderEverything();
+    } catch(err) {
+      if(errBox) { errBox.textContent = err.message; errBox.hidden = false; }
+    } finally {
+      submitBtn.disabled = false;
+      submitBtn.textContent = 'Save Changes';
+    }
+  });
+}
+
+
+let pendingDeleteId = null;
+let pendingDeleteCity = null;
+
+function openDeleteModal(id, city){
+  pendingDeleteId = id;
+  pendingDeleteCity = city;
+  setText('deleteCity', city);
+  document.getElementById('deleteModal').classList.add('on');
+}
+
+function initDeleteModal(){
+  const modal = document.getElementById('deleteModal');
+  if(!modal) return;
+
+  modal.querySelectorAll('[data-close]').forEach(button => {
+    button.addEventListener('click', () => modal.classList.remove('on'));
+  });
+  modal.addEventListener('click', function(event){
+    if(event.target === modal) modal.classList.remove('on');
+  });
+
+  document.getElementById('deleteConfirm').addEventListener('click', function(){
+    submitDeleteRequest({ company: COMPANY, warehouseId: pendingDeleteId, city: pendingDeleteCity });
+    modal.classList.remove('on');
+    renderEverything();
+  });
+}
+
+
