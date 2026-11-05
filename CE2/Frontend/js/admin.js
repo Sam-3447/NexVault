@@ -147,3 +147,150 @@ function barClass(percent){
 }
 
 
+function renderSites(){
+  const host = document.getElementById('siteGrid');
+  if(!host) return;
+
+  let sites = collectSites();
+
+  if(siteFilter === 'busy'){
+    sites = sites.filter(site => site.stats.capacityUsed >= 65);
+  }else if(siteFilter === 'roomy'){
+    sites = sites.filter(site => site.stats.capacityUsed < 40);
+  }
+
+  if(siteSearchQuery){
+    sites = sites.filter(site => {
+      const name = (site.info.name || '').toLowerCase();
+      const city = (site.info.city || '').toLowerCase();
+      const id = (site.info.id || '').toLowerCase();
+      const addr = (site.info.address || '').toLowerCase();
+      return name.includes(siteSearchQuery) || city.includes(siteSearchQuery) || id.includes(siteSearchQuery) || addr.includes(siteSearchQuery);
+    });
+  }
+
+  if(sites.length === 0){
+    const isFiltered = siteFilter !== 'all' || Boolean(siteSearchQuery);
+    host.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+        <b>${isFiltered ? 'No warehouse matches this search or filter' : 'No warehouses registered yet'}</b>
+        ${isFiltered
+          ? 'Clear your search query or reset the filter tab to see all facilities.'
+          : 'Use the “Submit Warehouse Request” button above to provision a new site with the platform administration team.'}
+      </div>`;
+    return;
+  }
+
+  host.innerHTML = sites.map(site => {
+    const stats = site.stats;
+
+    return `
+      <div class="card">
+        <div>
+          <div class="card-top">
+            <div>
+              <h3>${escapeHtml(site.info.name || site.info.city)}</h3>
+              <div class="region">
+                <span>📍 ${escapeHtml(site.info.city || site.info.address || '—')}</span>
+                <span class="wh-code-badge">${escapeHtml(site.info.id)}</span>
+              </div>
+            </div>
+            <div class="status active">ACTIVE</div>
+          </div>
+
+          <div class="util-section">
+            <div class="util-row">
+              <span>Volumetric Occupancy</span>
+              <b>${stats.capacityUsed}%</b>
+            </div>
+            <div class="bar-track">
+              <span class="bar-fill ${barClass(stats.capacityUsed)}" style="width:${stats.capacityUsed}%"></span>
+            </div>
+          </div>
+
+          <table class="metrics-table">
+            <tr>
+              <td>Passcode</td>
+              <td>
+                <span class="passcode-pill">
+                  <code>${site.info.passcode || '—'}</code>
+                  <button type="button" class="copy-btn" data-copy-code="${site.info.passcode || ''}" title="Copy passcode to clipboard">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                  </button>
+                </span>
+              </td>
+            </tr>
+            <tr><td>Total Slot Capacity</td><td>${stats.totalSlots} slots</td></tr>
+            <tr><td>Occupied Slots</td><td>${site.occupied} occupied</td></tr>
+            <tr><td>Available Slots</td><td>${stats.emptySlots} open</td></tr>
+            <tr><td>Configured Racks</td><td>${stats.rackCount} racks</td></tr>
+            <tr><td>Units Waiting</td><td class="${stats.pending ? 'flagged' : ''}">${stats.pending} pallets</td></tr>
+          </table>
+
+          <div class="note-box">
+            ${escapeHtml(site.info.note || 'Active warehouse ledger')}. Last activity: <strong>${lastActivity(site.warehouse)}</strong>.
+          </div>
+        </div>
+
+        <div class="card-action-row">
+          <button class="btn-card btn-card-floor" data-open-floor="${site.info.id}" type="button" title="Open live floor allocation map">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+            <span>Live Floor</span>
+          </button>
+          <button class="btn-card" data-rename-site="${site.info.id}" data-current-name="${escapeHtml(site.info.name || '')}" data-current-city="${escapeHtml(site.info.city || '')}" type="button">
+            <span>✏️ Rename</span>
+          </button>
+          <button class="btn-card btn-card-danger" data-delete-site="${site.info.id}" data-city="${escapeHtml(site.info.city)}" type="button" title="File decommissioning request">
+            <span>Decommission</span>
+          </button>
+        </div>
+      </div>`;
+  }).join('');
+
+  // Wire up Open Floor map direct launcher
+  host.querySelectorAll('[data-open-floor]').forEach(btn => {
+    btn.addEventListener('click', function(){
+      const id = btn.dataset.openFloor;
+      if(typeof FLOOR_KEYS !== 'undefined' && FLOOR_KEYS.active){
+        try {
+          localStorage.setItem(FLOOR_KEYS.active, id);
+          localStorage.setItem(FLOOR_KEYS.unlocked, id);
+        } catch(e){}
+      }
+      try {
+        sessionStorage.setItem('nexvault-admin-view', 'true');
+      } catch(e){}
+      window.location.href = 'warehouse-floor.html?view=admin';
+    });
+  });
+
+  // Wire up Copy Passcode button
+  host.querySelectorAll('[data-copy-code]').forEach(btn => {
+    btn.addEventListener('click', async function(){
+      const code = btn.dataset.copyCode;
+      if(!code) return;
+      try {
+        await navigator.clipboard.writeText(code);
+        const originalHtml = btn.innerHTML;
+        btn.innerHTML = '✓';
+        btn.style.color = '#10b981';
+        setTimeout(() => {
+          btn.innerHTML = originalHtml;
+          btn.style.color = '';
+        }, 1200);
+      } catch(e){}
+    });
+  });
+
+  host.querySelectorAll('[data-rename-site]').forEach(button => {
+    button.addEventListener('click', function(){
+      openRenameModal(button.dataset.renameSite, button.dataset.currentName, button.dataset.currentCity);
+    });
+  });
+
+  host.querySelectorAll('[data-delete-site]').forEach(button => {
+    button.addEventListener('click', function(){
+      openDeleteModal(button.dataset.deleteSite, button.dataset.city);
+    });
+  });
+}
+
