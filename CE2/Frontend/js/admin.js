@@ -501,3 +501,98 @@ function statusLabel(status){
 }
 
 
+function renderNavCount(){
+  const badge = document.getElementById('reqCount');
+  if(!badge) return;
+
+  const waiting = requestsForCompany(COMPANY)
+    .filter(entry => entry.status === 'pending').length;
+
+  badge.textContent = waiting;
+  badge.hidden = waiting === 0;
+}
+
+
+/* ---------------------------------------------------------------
+   Navigation between the two views
+   --------------------------------------------------------------- */
+function initNav(){
+  document.querySelectorAll('[data-view]').forEach(button => {
+    button.addEventListener('click', function(){
+      currentView = button.dataset.view;
+
+      document.querySelectorAll('[data-view]').forEach(other =>
+        other.classList.toggle('active', other === button));
+
+      document.querySelectorAll('.view').forEach(section =>
+        section.classList.toggle('on', section.dataset.section === currentView));
+    });
+  });
+}
+
+
+function initFilters(){
+  const searchInput = document.getElementById('siteSearchInput');
+  if(searchInput){
+    searchInput.addEventListener('input', function(){
+      siteSearchQuery = searchInput.value.trim().toLowerCase();
+      renderSites();
+    });
+  }
+
+  document.querySelectorAll('[data-filter]').forEach(button => {
+    button.addEventListener('click', function(){
+      siteFilter = button.dataset.filter;
+
+      document.querySelectorAll('[data-filter]').forEach(other =>
+        other.classList.toggle('on', other === button));
+
+      renderSites();
+    });
+  });
+}
+
+
+/* ---------------------------------------------------------------
+   Filing a request for a new warehouse
+   --------------------------------------------------------------- */
+function initRequestModal(){
+  const modal = document.getElementById('reqModal');
+  const form = document.getElementById('reqForm');
+
+  document.querySelectorAll('[data-open-request]').forEach(button => {
+    button.addEventListener('click', function(){
+      resetRequestForm();
+      modal.classList.add('on');
+      window.setTimeout(function(){
+        const first = document.getElementById('reqCity');
+        if(first) first.focus();
+      }, 80);
+    });
+  });
+
+  document.querySelectorAll('[data-close]').forEach(button => {
+    button.addEventListener('click', function(){
+      modal.classList.remove('on');
+    });
+  });
+
+  if(modal){
+    modal.addEventListener('click', function(event){
+      if(event.target === modal) modal.classList.remove('on');
+    });
+  }
+
+  document.addEventListener('keydown', function(event){
+    if(event.key === 'Escape' && modal) modal.classList.remove('on');
+  });
+
+  if(form){
+    form.addEventListener('submit', function(event){
+      event.preventDefault();
+      handleRequestSubmit();
+    });
+  }
+}
+
+
