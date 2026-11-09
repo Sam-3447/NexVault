@@ -596,3 +596,79 @@ function initRequestModal(){
 }
 
 
+function resetRequestForm(){
+  const form = document.getElementById('reqForm');
+  const error = document.getElementById('reqError');
+  const sent = document.getElementById('reqSent');
+  const body = document.getElementById('reqBody');
+
+  if(form) form.reset();
+  if(error) error.hidden = true;
+  if(sent) sent.hidden = true;
+  if(body) body.hidden = false;
+
+  document.querySelectorAll('#reqForm input, #reqForm textarea')
+    .forEach(field => field.classList.remove('bad'));
+}
+
+
+function handleRequestSubmit(){
+  const city = valueOf('reqCity');
+  const address = valueOf('reqAddress');
+  const slots = Number(valueOf('reqSlots'));
+  const contact = valueOf('reqContact');
+  const note = valueOf('reqNote');
+
+  const fields = ['reqCity','reqAddress','reqSlots','reqContact'];
+  fields.forEach(id => {
+    const node = document.getElementById(id);
+    if(node) node.classList.remove('bad');
+  });
+
+  if(!city || !address || !contact || !slots){
+    fields.forEach(id => {
+      const node = document.getElementById(id);
+      if(node && !node.value.trim()) node.classList.add('bad');
+    });
+    showRequestError('Fill in the city, address, slot estimate and contact person.');
+    return;
+  }
+
+  if(slots < 8){
+    document.getElementById('reqSlots').classList.add('bad');
+    showRequestError('A site needs at least 8 slots to be worth opening.');
+    return;
+  }
+
+  const request = submitWarehouseRequest({
+    company: COMPANY,
+    city: city,
+    address: address,
+    proposedSlots: slots,
+    contact: contact,
+    note: note
+  });
+
+  // show the confirmation in place of the form
+  setText('sentRef', request.ref);
+  document.getElementById('reqBody').hidden = true;
+  document.getElementById('reqSent').hidden = false;
+
+  renderEverything();
+}
+
+
+function showRequestError(message){
+  const box = document.getElementById('reqError');
+  if(!box) return;
+  box.textContent = message;
+  box.hidden = false;
+}
+
+
+function valueOf(id){
+  const node = document.getElementById(id);
+  return node ? node.value.trim() : '';
+}
+
+
