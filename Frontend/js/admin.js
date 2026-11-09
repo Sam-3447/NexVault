@@ -372,3 +372,111 @@ function openDeleteModal(id, city){
   setText('deleteCity', city);
   document.getElementById('deleteModal').classList.add('on');
 }
+
+function initDeleteModal(){
+  const modal = document.getElementById('deleteModal');
+  if(!modal) return;
+
+  modal.querySelectorAll('[data-close]').forEach(button => {
+    button.addEventListener('click', () => modal.classList.remove('on'));
+  });
+  modal.addEventListener('click', function(event){
+    if(event.target === modal) modal.classList.remove('on');
+  });
+
+  document.getElementById('deleteConfirm').addEventListener('click', function(){
+    submitDeleteRequest({ company: COMPANY, warehouseId: pendingDeleteId, city: pendingDeleteCity });
+    modal.classList.remove('on');
+    renderEverything();
+  });
+}
+
+
+function lastActivity(warehouse){
+  if(!warehouse.log || warehouse.log.length === 0) return 'none recorded';
+  return timeAgo(warehouse.log[0].at);
+}
+
+
+/* ---------------------------------------------------------------
+   Requests filed by this company
+   --------------------------------------------------------------- */
+function renderRequests(){
+  const host = document.getElementById('requestList');
+  if(!host) return;
+
+  const requests = requestsForCompany(COMPANY).filter(entry =>
+    reqFilter === 'delete' ? entry.type === 'delete' : entry.type !== 'delete');
+
+  if(requests.length === 0){
+    host.innerHTML = `
+      <div class="empty-state">
+        <div class="empty-state-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+        </div>
+        <b>No ${reqFilter === 'delete' ? 'Decommissioning' : 'Facility Addition'} Requisitions in Queue</b>
+        <p>${reqFilter === 'delete'
+          ? 'Use “Decommission” on any registered facility card in Facility Oversight to propose decommissioning a site.'
+          : 'Submit a new warehouse requisition to provision storage capacity with the platform engineering team.'}</p>
+        ${reqFilter !== 'delete' ? `
+          <button class="b2b-btn b2b-btn-primary" data-open-request type="button" style="margin-top:16px;">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Submit Warehouse Requisition</span>
+          </button>
+        ` : ''}
+      </div>`;
+
+    host.querySelectorAll('[data-open-request]').forEach(btn => {
+      btn.addEventListener('click', function(){
+        const modal = document.getElementById('reqModal');
+        if(modal){
+          resetRequestForm();
+          modal.classList.add('on');
+          setTimeout(() => {
+            const first = document.getElementById('reqCity');
+            if(first) first.focus();
+          }, 80);
+        }
+      });
+    });
+    return;
+  }
+
+  const isDelete = reqFilter === 'delete';
+
+  host.innerHTML = `
+    <table class="req-table">
+      <thead>
+        <tr>
+          <th>Tracking Reference</th>
+          <th>${isDelete ? 'Warehouse Decommission' : 'Proposed Location'}</th>
+          ${isDelete ? '' : '<th>Slots Planned</th>'}
+          <th>Submitted</th>
+          <th>Review Decision</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${requests.map(entry => `
+          <tr>
+            <td><span class="ref">${escapeHtml(entry.ref)}</span></td>
+            <td>
+              ${isDelete
+                ? `<div class="city">${escapeHtml(entry.city)}</div><div class="sub-line">${escapeHtml(entry.warehouseId)}</div>`
+                : `<div class="city">${escapeHtml(entry.city)}</div><div class="sub-line">${escapeHtml(entry.address)}</div>`}
+            </td>
+            ${isDelete ? '' : `<td><strong>${entry.proposedSlots}</strong> slots</td>`}
+            <td>${timeAgo(entry.submittedAt)}</td>
+            <td>
+              <span class="status ${entry.status}">
+                ${statusLabel(entry.status)}
+              </span>
+              ${entry.status === 'approved' && isDelete
+                ? `<div class="sub-line">Decommission finalized</div>` : ''}
+              ${entry.status === 'approved' && !isDelete && entry.warehouseId
+                ? `<div class="sub-line">Operational as <strong>${escapeHtml(entry.warehouseId)}</strong> (Passcode: <code>${escapeHtml(entry.passcode)}</code>)</div>`
+                : ''}
+            </td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+}
