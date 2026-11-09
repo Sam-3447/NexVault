@@ -480,3 +480,74 @@ function renderRequests(){
       </tbody>
     </table>`;
 }
+
+
+function initReqFilters(){
+  document.querySelectorAll('[data-reqfilter]').forEach(button => {
+    button.addEventListener('click', function(){
+      reqFilter = button.dataset.reqfilter;
+      document.querySelectorAll('[data-reqfilter]').forEach(other =>
+        other.classList.toggle('on', other === button));
+      renderRequests();
+    });
+  });
+}
+
+
+function statusLabel(status){
+  if(status === 'approved') return 'APPROVED';
+  if(status === 'rejected') return 'DECLINED';
+  return 'PENDING APPROVAL';
+}
+
+
+function renderNavCount(){
+  const badge = document.getElementById('reqCount');
+  if(!badge) return;
+
+  const waiting = requestsForCompany(COMPANY)
+    .filter(entry => entry.status === 'pending').length;
+
+  badge.textContent = waiting;
+  badge.hidden = waiting === 0;
+}
+
+
+/* ---------------------------------------------------------------
+   Navigation between the two views
+   --------------------------------------------------------------- */
+function initNav(){
+  document.querySelectorAll('[data-view]').forEach(button => {
+    button.addEventListener('click', function(){
+      currentView = button.dataset.view;
+
+      document.querySelectorAll('[data-view]').forEach(other =>
+        other.classList.toggle('active', other === button));
+
+      document.querySelectorAll('.view').forEach(section =>
+        section.classList.toggle('on', section.dataset.section === currentView));
+    });
+  });
+}
+
+
+function initFilters(){
+  const searchInput = document.getElementById('siteSearchInput');
+  if(searchInput){
+    searchInput.addEventListener('input', function(){
+      siteSearchQuery = searchInput.value.trim().toLowerCase();
+      renderSites();
+    });
+  }
+
+  document.querySelectorAll('[data-filter]').forEach(button => {
+    button.addEventListener('click', function(){
+      siteFilter = button.dataset.filter;
+
+      document.querySelectorAll('[data-filter]').forEach(other =>
+        other.classList.toggle('on', other === button));
+
+      renderSites();
+    });
+  });
+}
