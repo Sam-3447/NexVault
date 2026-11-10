@@ -551,3 +551,101 @@ function initFilters(){
     });
   });
 }
+
+
+/* ---------------------------------------------------------------
+   Filing a request for a new warehouse
+   --------------------------------------------------------------- */
+function initRequestModal(){
+  const modal = document.getElementById('reqModal');
+  const form = document.getElementById('reqForm');
+
+  document.querySelectorAll('[data-open-request]').forEach(button => {
+    button.addEventListener('click', function(){
+      resetRequestForm();
+      modal.classList.add('on');
+      window.setTimeout(function(){
+        const first = document.getElementById('reqCity');
+        if(first) first.focus();
+      }, 80);
+    });
+  });
+
+  document.querySelectorAll('[data-close]').forEach(button => {
+    button.addEventListener('click', function(){
+      modal.classList.remove('on');
+    });
+  });
+
+  if(modal){
+    modal.addEventListener('click', function(event){
+      if(event.target === modal) modal.classList.remove('on');
+    });
+  }
+
+  document.addEventListener('keydown', function(event){
+    if(event.key === 'Escape' && modal) modal.classList.remove('on');
+  });
+
+  if(form){
+    form.addEventListener('submit', function(event){
+      event.preventDefault();
+      handleRequestSubmit();
+    });
+  }
+}
+
+
+function resetRequestForm(){
+  const form = document.getElementById('reqForm');
+  const error = document.getElementById('reqError');
+  const sent = document.getElementById('reqSent');
+  const body = document.getElementById('reqBody');
+
+  if(form) form.reset();
+  if(error) error.hidden = true;
+  if(sent) sent.hidden = true;
+  if(body) body.hidden = false;
+
+  document.querySelectorAll('#reqForm input, #reqForm textarea')
+    .forEach(field => field.classList.remove('bad'));
+}
+
+
+function handleRequestSubmit(){
+  const city = valueOf('reqCity');
+  const address = valueOf('reqAddress');
+  const slots = Number(valueOf('reqSlots'));
+  const contact = valueOf('reqContact');
+  const note = valueOf('reqNote');
+
+  const fields = ['reqCity','reqAddress','reqSlots','reqContact'];
+  fields.forEach(id => {
+    const node = document.getElementById(id);
+    if(node) node.classList.remove('bad');
+  });
+
+  if(!city || !address || !contact || !slots){
+    fields.forEach(id => {
+      const node = document.getElementById(id);
+      if(node && !node.value.trim()) node.classList.add('bad');
+    });
+    showRequestError('Fill in the city, address, slot estimate and contact person.');
+    return;
+  }
+
+  if(slots < 8){
+    document.getElementById('reqSlots').classList.add('bad');
+    showRequestError('A site needs at least 8 slots to be worth opening.');
+    return;
+  }
+
+  const request = submitWarehouseRequest({
+    company: COMPANY,
+    city: city,
+    address: address,
+    proposedSlots: slots,
+    contact: contact,
+    note: note
+  });
+
