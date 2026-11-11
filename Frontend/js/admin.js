@@ -649,3 +649,95 @@ function handleRequestSubmit(){
     note: note
   });
 
+  // show the confirmation in place of the form
+  setText('sentRef', request.ref);
+  document.getElementById('reqBody').hidden = true;
+  document.getElementById('reqSent').hidden = false;
+
+  renderEverything();
+}
+
+
+function showRequestError(message){
+  const box = document.getElementById('reqError');
+  if(!box) return;
+  box.textContent = message;
+  box.hidden = false;
+}
+
+
+function valueOf(id){
+  const node = document.getElementById(id);
+  return node ? node.value.trim() : '';
+}
+
+
+async function syncAllCompanySitesFromCloud(){
+  try{
+    if(typeof syncWarehousesForCompany === 'function'){
+      await syncWarehousesForCompany(COMPANY);
+      renderEverything();
+    }
+    const mySites = typeof warehousesForCompany === 'function'
+      ? warehousesForCompany(COMPANY)
+      : WAREHOUSE_DIRECTORY.filter(entry => entry.company === COMPANY);
+
+    if(typeof syncFromCloud === 'function'){
+      await Promise.all(mySites.map(site => syncFromCloud(site.id)));
+      renderEverything();
+    }
+  }catch(err){
+    console.warn('[Company Dashboard Cloud Sync Note]', err);
+  }
+}
+
+/* ---------------------------------------------------------------
+   Keeping the ledger current
+   A supervisor works in a different tab. The storage event fires
+   when another tab writes to LocalStorage, so the ledger updates
+   without a refresh. Coming back to this tab also re-reads.
+   --------------------------------------------------------------- */
+function initLiveRefresh(){
+  window.addEventListener('storage', function(event){
+    if(!event.key) return;
+
+    const touchesWarehouse = event.key.indexOf(FLOOR_KEYS.warehousePrefix) === 0;
+    const touchesRequests = event.key === FLOOR_KEYS.requests;
+    const touchesExtra = event.key === FLOOR_KEYS.extraSites;
+    const touchesRemoved = event.key === FLOOR_KEYS.removedSites;
+
+    if(touchesWarehouse || touchesRequests || touchesExtra || touchesRemoved){
+      if(typeof mergeApprovedSites === 'function') mergeApprovedSites();
+      renderEverything();
+      syncAllCompanySitesFromCloud();
+      flashLiveNote();
+    }
+  });
+
+  window.addEventListener('focus', function(){
+    if(typeof mergeApprovedSites === 'function') mergeApprovedSites();
+    renderEverything();
+    syncAllCompanySitesFromCloud();
+  });
+}
+
+
+function flashLiveNote(){
+  const note = document.getElementById('liveNote');
+  if(!note) return;
+
+  note.textContent = 'Updated just now from site activity';
+  window.setTimeout(function(){
+    note.textContent = 'Figures synchronized live from supervisor floor activity';
+  }, 4000);
+}
+
+function escapeHtml(str){
+  if(str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#039;');
+}
