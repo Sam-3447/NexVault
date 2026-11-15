@@ -56,3 +56,60 @@
       <b id="cStatSites">—</b>
       <small id="cStatSitesSub">—</small>
     </div>
+    <div class="stat">
+      <div class="l">TOTAL SLOTS</div>
+      <b id="cStatSlots">—</b>
+      <small id="cStatSlotsSub">—</small>
+    </div>
+  </div>
+
+
+  <!-- ============ WAREHOUSE REQUESTS ============ -->
+  <section class="view on" data-section="requests">
+    <h1>Warehouse requests</h1>
+    <p class="lead">
+      Filed by client company admins. Approving one builds the slot map, issues a
+      passcode and opens the site — the company sees it on their ledger straight
+      away and their supervisors can unlock it.
+    </p>
+
+    <div style="margin-top:22px">
+      <div class="section-title">Queue</div>
+      <div class="queue" id="requestQueue"></div>
+    </div>
+  </section>
+
+
+  <!-- ============ COMPANIES ============ -->
+  <section class="view" data-section="companies">
+    <h1>Client companies</h1>
+    <p class="lead">
+      Registrations from the sign-up page. An account cannot sign in until it is
+      approved here.
+    </p>
+
+    <div style="margin-top:22px">
+      <div class="section-title">Accounts</div>
+      <div class="queue" id="companyQueue"></div>
+    </div>
+  </section>
+
+
+  <!-- ============ ALL SITES ============ -->
+  <section class="view" data-section="sites">
+    <h1>All sites</h1>
+    <p class="lead">
+      Every warehouse running on the platform, read from each site's live slot map.
+      This view is read-only — stock is only ever placed or removed on site.
+    </p>
+
+    <div style="margin-top:22px" id="siteTable"></div>
+  </section>
+
+</main>
+
+<script src="js/api-config.js"></script>
+<script src="js/floor.js"></script>
+<script src="js/platform.js"></script>
+</body>
+</html>'
