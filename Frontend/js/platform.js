@@ -258,3 +258,91 @@ function statusWord(status){
   if(status === 'rejected') return 'Declined';
   return 'Pending';
 }
+
+
+/* ---------------------------------------------------------------
+   Company sign-ups
+   --------------------------------------------------------------- */
+function renderCompanyQueue(){
+  const host = document.getElementById('companyQueue');
+  if(!host) return;
+
+  const companies = loadCompanyAccounts();
+
+  if(companies.length === 0){
+    host.innerHTML = `<div class="empty">
+        <b>No companies registered</b>
+        Sign-ups from the registration page appear here for approval.
+      </div>`;
+    return;
+  }
+
+  host.innerHTML = companies.map(entry => `
+    <div class="item ${entry.status !== 'pending' ? 'decided' : ''}">
+
+      <div class="item-top">
+        <div>
+          <h3>${entry.name}</h3>
+          <div class="meta">${entry.email}</div>
+          ${entry.contact ? `<div class="ref">Contact: ${entry.contact}</div>` : ''}
+        </div>
+        <span class="chip ${entry.status}">${statusWord(entry.status)}</span>
+      </div>
+
+      <div class="facts">
+        <div>Warehouses wanted<b>${entry.requestedWarehouses || '—'}</b></div>
+        <div>Sites live<b>${sitesForCompany(entry.name)}</b></div>
+      </div>
+
+      ${entry.status === 'pending' ? `
+        <div class="actions">
+          <button class="btn go" data-approve-company="${entry.email}" type="button">Approve account</button>
+          <button class="btn no" data-reject-company="${entry.email}" type="button">Decline</button>
+          <button class="btn danger" data-delete-company="${entry.id || entry.email}" data-company-name="${entry.name}" data-company-email="${entry.email}" type="button">Delete</button>
+        </div>` : ''}
+
+      ${entry.status === 'approved' ? `
+        <div class="outcome">
+          Account is active — this company can sign in and its supervisors can reach their warehouses.
+        </div>` : ''}
+
+      ${entry.status === 'rejected' ? `
+        <div class="outcome bad">
+          Declined. Sign-in stays blocked for this account.
+        </div>
+        <div class="actions" style="margin-top:10px;">
+          <button class="btn danger" data-delete-company="${entry.id || entry.email}" data-company-name="${entry.name}" data-company-email="${entry.email}" type="button">Delete company</button>
+        </div>` : ''}
+
+    </div>`).join('');
+
+  host.querySelectorAll('[data-approve-company]').forEach(button => {
+    button.addEventListener('click', async function(){
+      const email = button.dataset.approveCompany;
+      button.disabled = true;
+      button.textContent = 'Approving & Sending Email…';
+
+      try {
+        const decideUrl = typeof getApiUrl === 'function' ? getApiUrl('/api/admin/companies/decide') : '/api/admin/companies/decide';
+        const res = await fetch(decideUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, decision: 'approved' })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          await syncCompaniesFromBackend();
+          return;
+        } else {
+          alert('Approval error: ' + (data.message || 'Server error occurred.'));
+          button.disabled = false;
+          button.textContent = 'Approve account';
+        }
+      } catch(err) {
+        alert('Network error connecting to backend: ' + err.message);
+        button.disabled = false;
+        button.textContent = 'Approve account';
+      }
+    });
+  });
+
