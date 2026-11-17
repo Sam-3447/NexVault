@@ -174,6 +174,105 @@
     </div>
   </section>
 
+  <!-- ============================================================
+       PANE 2 — STOCK IN / OUT
+       The two forms sit side by side, and the allocation report
+       underneath shows what the engine did with them.
+       ============================================================ -->
+  <section class="pane" data-pane-body="stock">
+    <div class="pane-head">
+      <div>
+        <h1>Stock Management & Allocation</h1>
+        <div class="sub">Book inbound putaway or pick removals. Every movement is evaluated server-side via heuristic constraints (dock velocity, volume, weight, fragility).</div>
+      </div>
+    </div>
+
+    <div class="stock-grid">
+
+      <div class="card">
+        <h4>📦 Stock in — Putaway</h4>
+        <p class="card-note">The heuristic engine selects the optimal slot based on dock distance velocity and capacity constraints.</p>
+        <form id="addForm" novalidate>
+          <div class="field">SKU IDENTIFIER</div>
+          <input id="inSku" placeholder="e.g. SKU-88213" required>
+
+          <div class="field">ITEM DESCRIPTION</div>
+          <input id="inName" placeholder="e.g. Pallet wrap rolls">
+
+          <div class="field">DIMENSIONS L × W × H (CM)</div>
+          <div class="trio">
+            <input id="inL" type="number" placeholder="60" value="60" min="1" title="Length (cm)">
+            <input id="inW" type="number" placeholder="40" value="40" min="1" title="Width (cm)">
+            <input id="inH" type="number" placeholder="35" value="35" min="1" title="Height (cm)">
+          </div>
+
+          <div class="duo">
+            <div>
+              <div class="field">UNIT WEIGHT (KG)</div>
+              <input id="inWeight" type="number" placeholder="14" value="14" min="1">
+            </div>
+            <div>
+              <div class="field">BATCH QUANTITY</div>
+              <input id="inQty" type="number" value="1" min="1" max="40">
+            </div>
+          </div>
+
+          <div class="field">PICK VELOCITY (DOCK PROXIMITY RULE)</div>
+          <select id="inVelocity">
+            <option value="fast">⚡ Fast mover — Pick near dock (Aisles 1–2)</option>
+            <option value="medium" selected>⚖️ Medium mover — Mid floor (Aisles 2–4)</option>
+            <option value="slow">🐢 Slow mover — Store deep (Aisle 5+)</option>
+          </select>
+
+          <label class="check">
+            <input type="checkbox" id="inFragile">
+            <span>🛡️ Fragile item — Requires dedicated vacant slot</span>
+          </label>
+
+          <button type="submit" class="btn dark wide">Allocate slot (DFF Heuristic)</button>
+        </form>
+      </div>
+
+      <div class="card">
+        <h4>📤 Stock out — Pick & Deallocate</h4>
+        <p class="card-note">Freeing a slot triggers automatic re-evaluation of any pending queued inbound stock.</p>
+        <form id="removeForm" novalidate>
+          <div class="duo">
+            <div>
+              <div class="field">TARGET SLOT ID</div>
+              <input id="outSlot" placeholder="e.g. A-01-1">
+            </div>
+            <div>
+              <div class="field">PICK QUANTITY</div>
+              <input id="outQty" type="number" value="1" min="1">
+            </div>
+          </div>
+
+          <div class="field">SKU IDENTIFIER</div>
+          <input id="outSku" placeholder="e.g. SKU-88213">
+
+          <button type="submit" class="btn wide">Remove and reallocate queue</button>
+        </form>
+
+        <div class="card-tip">
+          <b>💡 Where do I find a slot code?</b>
+          <span>Open the <b>FLOOR</b> section — every occupied row displays its slot code and the SKUs inside it.</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="result" id="resultBox" hidden></div>
+
+    <div class="card report-card">
+      <div class="alloc-idle" id="allocIdle">
+        <b>No movement booked yet in this session.</b>
+        <span>Book stock in or out above. The engine will then show every unit it placed, the slot it chose, and the rule that chose it.</span>
+      </div>
+      <div id="allocReport" hidden></div>
+    </div>
+  </section>
+
 
 </body>
 </html>
