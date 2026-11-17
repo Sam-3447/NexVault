@@ -83,3 +83,87 @@ function renderConsole(){
   renderSiteTable();
   renderConsoleCounts();
 }
+
+
+/* ---------------------------------------------------------------
+   Headline numbers
+   --------------------------------------------------------------- */
+function renderConsoleStats(){
+  const requests = loadRequests();
+  const companies = loadCompanyAccounts();
+
+  const waitingRequests = requests.filter(entry => entry.status === 'pending');
+  const waitingCompanies = companies.filter(entry => entry.status === 'pending');
+
+  const totalSlots = WAREHOUSE_DIRECTORY
+    .reduce((total, info) => total + allSlots(loadWarehouse(info.id)).length, 0);
+
+  setText('cStatCompanies', companies.length);
+  setText('cStatCompaniesSub',
+    waitingCompanies.length ? waitingCompanies.length + ' awaiting approval' : 'all approved');
+
+  setText('cStatRequests', waitingRequests.length);
+  setText('cStatRequestsSub',
+    waitingRequests.length ? 'need a decision' : 'queue is clear');
+
+  setText('cStatSites', WAREHOUSE_DIRECTORY.length);
+  setText('cStatSitesSub', 'across every client');
+
+  setText('cStatSlots', totalSlots.toLocaleString());
+  setText('cStatSlotsSub', 'under management');
+
+  const reqCard = document.getElementById('cStatRequestsCard');
+  if(reqCard) reqCard.classList.toggle('warn', waitingRequests.length > 0);
+
+  const compCard = document.getElementById('cStatCompaniesCard');
+  if(compCard) compCard.classList.toggle('warn', waitingCompanies.length > 0);
+}
+
+
+function renderConsoleCounts(){
+  const requests = loadRequests().filter(entry => entry.status === 'pending').length;
+  const companies = loadCompanyAccounts().filter(entry => entry.status === 'pending').length;
+
+  const reqBadge = document.getElementById('navReqCount');
+  if(reqBadge){
+    reqBadge.textContent = requests;
+    reqBadge.hidden = requests === 0;
+  }
+
+  const compBadge = document.getElementById('navCompCount');
+  if(compBadge){
+    compBadge.textContent = companies;
+    compBadge.hidden = companies === 0;
+  }
+}
+
+
+/* ---------------------------------------------------------------
+   Warehouse requests
+   --------------------------------------------------------------- */
+function renderRequestQueue(){
+  const host = document.getElementById('requestQueue');
+  if(!host) return;
+
+  const requests = loadRequests();
+
+  if(requests.length === 0){
+    host.innerHTML = `<div class="empty">
+        <b>No warehouse requests</b>
+        When a company admin files one from their ledger, it lands here for a decision.
+      </div>`;
+    return;
+  }
+
+  host.innerHTML = requests.map(entry => `
+    <div class="item ${entry.status !== 'pending' ? 'decided' : ''}">
+
+      <div class="item-top">
+        <div>
+          <h3>${entry.type === 'delete' ? 'Remove ' + entry.city : entry.city}</h3>
+          <div class="meta">${entry.type === 'delete' ? entry.warehouseId : entry.address}</div>
+          <div class="ref">${entry.ref} · filed by ${entry.company}</div>
+        </div>
+        <span class="chip ${entry.status}">${statusWord(entry.status)}</span>
+      </div>
+
