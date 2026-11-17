@@ -119,6 +119,61 @@
     </div>
   </section>
 
+  <!-- ============================================================
+       PANE 3D — 3D SPATIAL VIEW
+       ============================================================ -->
+  <section class="pane" data-pane-body="threed">
+    <div class="pane-head">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%; flex-wrap:wrap; gap:12px;">
+        <div>
+          <h1>3D Spatial View</h1>
+          <div class="sub">360° interactive isometric spatial model mapped to physical rack positions and slot occupancy.</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <a class="btn" href="warehouse-3d.html" target="_blank" style="text-decoration:none; display:inline-flex; align-items:center; gap:6px; background:#0284c7; color:#fff; border-color:#0284c7; padding:7px 12px; font-weight:600; border-radius:6px; font-size:11.5px;" title="Open standalone full-window 3D view in a new tab">
+            🧊 Full Window 3D ↗
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="padding:0; overflow:hidden; border-radius:10px; background:#0c0e12; border:1px solid #1e293b;">
+      <div class="stage-controls">
+        <div class="ctrl-group">
+          <button class="btn-3d" id="btnAutoRotate360" type="button" title="Toggle continuous 360° turntable spin">
+            <span class="spin-ico">⟳</span> Auto 360°
+          </button>
+          <button class="btn-3d active" id="btnReset3D" type="button" title="Reset to default isometric angle">Isometric</button>
+          <button class="btn-3d" id="btnTop3D" type="button" title="Top-down bird's eye view">Top</button>
+          <button class="btn-3d" id="btnSide3D" type="button" title="Side profile view">Side</button>
+          <button class="btn-3d" id="btnFront3D" type="button" title="Front elevation view">Front</button>
+        </div>
+        <div class="ctrl-group slider-group">
+          <label for="rot360Slider">360° Spin:</label>
+          <input type="range" id="rot360Slider" min="0" max="360" value="328" step="1">
+          <span id="rot360Val">328°</span>
+        </div>
+        <div class="ctrl-group zoom-group">
+          <button class="btn-3d" id="btnZoomOut" type="button" title="Zoom out">−</button>
+          <span id="zoomLevel">100%</span>
+          <button class="btn-3d" id="btnZoomIn" type="button" title="Zoom in">+</button>
+        </div>
+      </div>
+      <div class="stage-wrap" id="stageWrap3D" style="min-height:500px;">
+        <div class="stage" id="stage3d"></div>
+        <div class="rack-key" id="rackKey"></div>
+        <div class="dock-note">360° SPATIAL VIEW · DRAG MOUSE OR SLIDER TO ROTATE · RACKS ORDERED BY DISTANCE FROM DOCK</div>
+      </div>
+      <div style="background:#0f172a; padding:12px 20px; border-top:1px solid #1e293b;">
+        <div class="stage-legend">
+          <span><i style="background:var(--redlt)"></i>under 40%</span>
+          <span><i style="background:var(--mid)"></i>40–85%</span>
+          <span><i style="background:var(--red)"></i>over 85%</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
 
 </body>
 </html>
