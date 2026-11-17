@@ -346,3 +346,90 @@ function renderCompanyQueue(){
     });
   });
 
+  host.querySelectorAll('[data-reject-company]').forEach(button => {
+    button.addEventListener('click', async function(){
+      const email = button.dataset.rejectCompany;
+      button.disabled = true;
+      button.textContent = 'Declining & Sending Email…';
+
+      try {
+        const decideUrl = typeof getApiUrl === 'function' ? getApiUrl('/api/admin/companies/decide') : '/api/admin/companies/decide';
+        const res = await fetch(decideUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, decision: 'rejected' })
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+          await syncCompaniesFromBackend();
+          return;
+        } else {
+          alert('Decline error: ' + (data.message || 'Server error occurred.'));
+          button.disabled = false;
+          button.textContent = 'Decline';
+        }
+      } catch(err) {
+        alert('Network error connecting to backend: ' + err.message);
+        button.disabled = false;
+        button.textContent = 'Decline';
+      }
+    });
+  });
+
+  host.querySelectorAll('[data-delete-company]').forEach(button => {
+    button.addEventListener('click', async function(){
+      const idOrEmail = button.dataset.deleteCompany;
+      const compName = button.dataset.companyName || 'this company';
+      const compEmail = button.dataset.companyEmail || idOrEmail;
+
+      if(!confirm(`Are you sure you want to delete the registration for "${compName}" (${compEmail})? This cannot be undone.`)){
+        return;
+      }
+
+      button.disabled = true;
+      button.textContent = 'Deleting…';
+
+      try {
+        const deleteUrl = typeof getApiUrl === 'function'
+          ? getApiUrl('/api/admin/companies/' + encodeURIComponent(idOrEmail))
+          : '/api/admin/companies/' + encodeURIComponent(idOrEmail);
+
+        const res = await fetch(deleteUrl, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' }
+        });
+
+        const data = await res.json().catch(() => ({}));
+
+        if (res.ok && data.success) {
+          if(typeof deleteCompanyAccount === 'function'){
+            deleteCompanyAccount(idOrEmail);
+            deleteCompanyAccount(compEmail);
+          }
+          await syncCompaniesFromBackend();
+          renderConsole();
+        } else {
+          if (res.status === 404 || !res.ok) {
+            console.warn('Backend deletion notice:', data.message);
+            if(typeof deleteCompanyAccount === 'function'){
+              deleteCompanyAccount(idOrEmail);
+              deleteCompanyAccount(compEmail);
+            }
+            renderConsole();
+            return;
+          }
+          alert('Delete error: ' + (data.message || 'Server error occurred.'));
+          button.disabled = false;
+          button.textContent = 'Delete';
+        }
+      } catch(err) {
+        console.warn('Network error deleting company, removing locally in demo mode:', err);
+        if(typeof deleteCompanyAccount === 'function'){
+          deleteCompanyAccount(idOrEmail);
+          deleteCompanyAccount(compEmail);
+        }
+        renderConsole();
+      }
+    });
+  });
+}
