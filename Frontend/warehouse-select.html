@@ -47,3 +47,49 @@
 </main>
 
 
+<!-- ================= PASSCODE MODAL ================= -->
+<div class="modal" id="passModal">
+  <div class="modal-panel pass-panel">
+
+    <div class="modal-head">
+      <div>
+        <h3 id="passSite">Warehouse</h3>
+        <div class="m-sub" id="passCity">—</div>
+      </div>
+      <button class="btn" data-close type="button">Cancel</button>
+    </div>
+
+    <div class="modal-body">
+      <p class="pass-intro">Enter the passcode issued for this site to open its floor.</p>
+
+      <div class="pass-error" id="passError" hidden></div>
+
+      <form id="passForm" autocomplete="off" novalidate>
+        <div class="field">WAREHOUSE PASSCODE</div>
+        <input id="siteCode"
+               class="pass-input"
+               type="text"
+               inputmode="numeric"
+               pattern="[0-9]*"
+               autocomplete="off"
+               autocorrect="off"
+               autocapitalize="off"
+               spellcheck="false"
+               name="site-entry-code"
+               data-form-type="other"
+               placeholder="••••">
+
+        <button class="btn dark" id="passSubmit" type="submit" style="width:100%">
+          UNLOCK FLOOR
+        </button>
+      </form>
+    </div>
+
+  </div>
+</div>
+
+<script src="js/api-config.js"></script>
+<script src="js/floor.js"></script>
+<script src="js/select.js"></script>
+</body>
+</html>
