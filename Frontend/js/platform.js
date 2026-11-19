@@ -433,3 +433,87 @@ function renderCompanyQueue(){
     });
   });
 }
+
+
+function sitesForCompany(company){
+  return WAREHOUSE_DIRECTORY.filter(entry => entry.company === company).length;
+}
+
+
+/* ---------------------------------------------------------------
+   Every site on the platform, read-only
+   --------------------------------------------------------------- */
+function renderSiteTable(){
+  const host = document.getElementById('siteTable');
+  if(!host) return;
+
+  host.innerHTML = `
+    <table class="table">
+      <thead>
+        <tr>
+          <th>Site</th>
+          <th>Location</th>
+          <th>Racks</th>
+          <th>Slots</th>
+          <th>Utilization</th>
+          <th>Waiting</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${WAREHOUSE_DIRECTORY.map(info => {
+          const warehouse = loadWarehouse(info.id);
+          const stats = warehouseStats(warehouse);
+          const shade = stats.capacityUsed >= 85 ? 'full'
+                      : stats.capacityUsed >= 65 ? 'busy' : '';
+
+          return `
+            <tr>
+              <td>
+                <span class="site-id">${info.id}</span>
+                ${info.openedAt ? '<span class="tag-new">OPENED BY REQUEST</span>' : ''}
+              </td>
+              <td>
+                <div class="city">${info.city}</div>
+                <div class="sub-line">${info.address}</div>
+              </td>
+              <td>${stats.rackCount}</td>
+              <td>${stats.totalSlots}</td>
+              <td>
+                <div class="mini-bar"><i class="${shade}" style="width:${stats.capacityUsed}%"></i></div>
+                <div class="sub-line">${stats.capacityUsed}%</div>
+              </td>
+              <td>${stats.pending}</td>
+            </tr>`;
+        }).join('')}
+      </tbody>
+    </table>`;
+}
+
+
+/* ---------------------------------------------------------------
+   Navigation
+   --------------------------------------------------------------- */
+function initConsoleNav(){
+  document.querySelectorAll('[data-console-view]').forEach(button => {
+    button.addEventListener('click', function(){
+      consoleView = button.dataset.consoleView;
+
+      document.querySelectorAll('[data-console-view]').forEach(other =>
+        other.classList.toggle('active', other === button));
+
+      document.querySelectorAll('.view').forEach(section =>
+        section.classList.toggle('on', section.dataset.section === consoleView));
+    });
+  });
+}
+
+
+function initSignOut(){
+  const button = document.getElementById('consoleSignOut');
+  if(!button) return;
+
+  button.addEventListener('click', function(){
+    localStorage.removeItem(FLOOR_KEYS.session);
+    window.location.href = 'signin.html';
+  });
+}
