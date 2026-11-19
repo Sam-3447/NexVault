@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Choose a warehouse — NEXVAULT</title>
+<meta name="description" content="Pick the warehouse you are assigned to and enter its passcode.">
+<link rel="stylesheet" href="css/floor.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="sq">N</div>
+    <div>
+      <b id="companyLabel">Company</b>
+      <span>SUPERVISOR ACCESS · SELECT A SITE</span>
+    </div>
+  </div>
+
+  <div class="hright">
+    <span class="live" id="sitesOnlineBadge">● 3 SITES ONLINE</span>
+    <span class="avatar" id="whoAmI" title="Sign out">—</span>
+  </div>
+</header>
+
+<div class="demo-banner" id="demoBanner" hidden>
+  Not signed in — showing the site list in demo mode.
+  <a href="signin.html">Sign in as a supervisor</a> to work against your own session.
+</div>
+
+<main>
+
+  <div class="hdr-row">
+    <div>
+      <h1>Choose your warehouse</h1>
+      <div class="sub">Your company account opens this list. Each site needs its own passcode before the floor unlocks.</div>
+    </div>
+  </div>
+
+  <div class="site-grid" id="siteGrid"></div>
+
+  <!-- <div class="site-help">
+    Passcodes are issued per site, so a supervisor assigned to one warehouse cannot open another.
+  </div> -->
+
+</main>
+
+
