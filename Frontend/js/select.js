@@ -94,3 +94,78 @@ function showSignedInAs(){
     });
   }
 }
+
+
+/* ---------------------------------------------------------------
+   Site cards for the signed-in company.
+   Newly registered companies only see their own approved sites.
+   --------------------------------------------------------------- */
+function renderSites(){
+  const host = document.getElementById('siteGrid');
+  if(!host) return;
+
+  const sites = typeof warehousesForCompany === 'function'
+    ? warehousesForCompany(currentCompany)
+    : WAREHOUSE_DIRECTORY.filter(entry => entry.company === currentCompany);
+
+  // Update dynamic header badge with the actual count of sites online
+  const badge = document.getElementById('sitesOnlineBadge') || document.querySelector('.hright .live');
+  if(badge){
+    badge.textContent = `● ${sites.length} SITE${sites.length === 1 ? '' : 'S'} ONLINE`;
+  }
+
+  if(sites.length === 0){
+    host.innerHTML = `<div class="empty-state" style="grid-column:1/-1; text-align:center; padding:54px 24px; background:#fff; border:1px dashed #d5cec5; border-radius:8px;">
+        <h3 style="margin-bottom:8px; font-size:18px;">No warehouses assigned yet</h3>
+        <p style="color:#666; font-size:14px; margin:0;">Your company administrator has not opened any warehouses yet. Once an addition request is approved by the platform administration team, it will appear here.</p>
+      </div>`;
+    return;
+  }
+
+  host.innerHTML = sites.map(site => {
+    const warehouse = loadWarehouse(site.id);
+    const stats = warehouseStats(warehouse);
+
+    const state = stats.capacityUsed >= 85 ? 'high'
+                : stats.capacityUsed >= 40 ? 'mid'
+                : 'low';
+
+    return `
+      <button class="site" data-site="${site.id}" type="button">
+        <div class="site-top">
+          <div>
+            <div class="site-city">${site.city}</div>
+            <div class="site-name">${site.name}</div>
+          </div>
+          <span class="site-code">${site.id}</span>
+        </div>
+
+        <div class="site-note">${site.note}</div>
+
+        <div class="site-meter">
+          <div class="site-meter-row">
+            <span>CAPACITY USED</span>
+            <b>${stats.capacityUsed}%</b>
+          </div>
+          <div class="site-bar"><i class="${state}" style="width:${stats.capacityUsed}%"></i></div>
+        </div>
+
+        <div class="site-facts">
+          <span>${warehouse.racks.length} racks</span>
+          <span>${stats.totalSlots} slots</span>
+          <span>${stats.emptySlots} empty</span>
+        </div>
+
+        <div class="site-foot">
+          <span class="lock">🔒 Passcode required</span>
+          <span class="go">Enter →</span>
+        </div>
+      </button>`;
+  }).join('');
+
+  host.querySelectorAll('[data-site]').forEach(card => {
+    card.addEventListener('click', function(){
+      openPasscode(card.dataset.site);
+    });
+  });
+}
