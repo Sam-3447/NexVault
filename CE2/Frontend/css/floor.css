@@ -1,0 +1,85 @@
+/* =====================================================================
+   NEXVAULT — WAREHOUSE FLOOR
+
+   SECTIONS
+     1. TOKENS + BASE
+     2. HEADER
+     3. NAVBAR + PANES        the four sections the page is split into
+     4. STATS
+     5. FLOOR PANE            racks, slots, waiting queue
+     6. STOCK PANE            the two forms + the allocation report
+     7. OPTIMIZER PANE
+     8. REPORTS PANE          zones, activity, 3D placeholder
+     9. MODAL + 3D STAGE      built, currently switched off
+    10. WAREHOUSE PICKER      shared with warehouse-select.html
+    11. RESPONSIVE
+   ===================================================================== */
+
+/* =====================================================================
+   1. TOKENS + BASE
+   ===================================================================== */
+:root{
+  --blue:#1230b0;
+  --dark:#0e1116;
+  --line:#e6e6ea;
+  --sub:#8a8b93;
+  --bg:#fff;
+  --red:#c0392b;
+  --redlt:#f3b8b0;
+  --mid:#e07a68;
+  --green:#1f8a5c;
+  --wash:#f7f7f9;
+}
+
+*{ box-sizing:border-box; margin:0; padding:0; font-family:Arial,Helvetica,sans-serif; }
+
+html, body{
+  overflow-x:hidden;
+  max-width:100%;
+}
+
+body{
+  font-size:12px; color:#111;
+  background-color:#edeae3;
+  background-image:
+    radial-gradient(ellipse at 60% 0%, rgba(18,48,176,.07) 0%, transparent 55%),
+    radial-gradient(ellipse at 10% 90%, rgba(31,138,92,.05) 0%, transparent 50%),
+    linear-gradient(rgba(0,0,0,.04) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(0,0,0,.04) 1px, transparent 1px);
+  background-size: auto, auto, 38px 38px, 38px 38px;
+}
+
+button{ cursor:pointer; }
+:focus-visible{ outline:2px solid var(--blue); outline-offset:2px; }
+.muted-text{ color:var(--sub); }
+
+.btn{
+  border:1px solid var(--line); padding:9px 15px;
+  font-size:11px; background:#fff; color:#111;
+  white-space:nowrap;
+  border-radius:6px;
+  font-weight:500;
+  transition:all .18s cubic-bezier(0.16, 1, 0.3, 1);
+  box-shadow:0 1px 2px rgba(0,0,0,0.04);
+}
+.btn:hover{ 
+  border-color:var(--dark); 
+  transform:translateY(-1px);
+  box-shadow:0 3px 8px rgba(0,0,0,0.08);
+}
+.btn.dark{ 
+  background:linear-gradient(135deg, #0e1116 0%, #1e293b 100%); 
+  color:#fff; 
+  border-color:#0e1116; 
+  box-shadow:0 2px 6px rgba(14,17,22,0.25);
+}
+.btn.dark:hover{ 
+  background:linear-gradient(135deg, #000 0%, #0f172a 100%); 
+  box-shadow:0 4px 12px rgba(14,17,22,0.35);
+}
+.btn.ghost{ background:transparent; box-shadow:none; }
+.btn.ghost:hover{ background:rgba(0,0,0,0.04); border-color:var(--line); }
+.btn.tiny{ padding:6px 10px; font-size:10px; border-radius:5px; }
+.btn.wide{ width:100%; text-align:center; }
+.btn:disabled{ opacity:.5; cursor:not-allowed; transform:none !important; box-shadow:none !important; }
+
