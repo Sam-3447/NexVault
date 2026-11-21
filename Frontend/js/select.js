@@ -169,3 +169,89 @@ function renderSites(){
     });
   });
 }
+
+
+/* ---------------------------------------------------------------
+   Passcode gate
+   --------------------------------------------------------------- */
+function openPasscode(siteId){
+  chosenWarehouse = warehouseInfo(siteId);
+  wrongAttempts = 0;
+
+  if(!chosenWarehouse) return;
+
+  const modal = document.getElementById('passModal');
+  const field = document.getElementById('siteCode');
+
+  setText('passSite', chosenWarehouse.name);
+  setText('passCity', chosenWarehouse.city + ' · ' + chosenWarehouse.id);
+
+  hidePassError();
+
+  if(field){
+    field.value = '';
+    field.dataset.real = '';
+    field.dataset.masked = '';
+  }
+
+  modal.classList.add('on');
+
+  window.setTimeout(function(){
+    if(field) field.focus();
+  }, 80);
+}
+
+
+function closePasscode(){
+  const modal = document.getElementById('passModal');
+  if(modal) modal.classList.remove('on');
+  chosenWarehouse = null;
+}
+
+
+function initPasscodeModal(){
+  const form = document.getElementById('passForm');
+  const modal = document.getElementById('passModal');
+
+  if(form){
+    form.addEventListener('submit', function(event){
+      event.preventDefault();
+      checkPasscode();
+    });
+  }
+
+  document.querySelectorAll('[data-close]').forEach(button => {
+    button.addEventListener('click', closePasscode);
+  });
+
+  if(modal){
+    modal.addEventListener('click', function(event){
+      if(event.target === modal) closePasscode();
+    });
+  }
+
+  document.addEventListener('keydown', function(event){
+    if(event.key === 'Escape') closePasscode();
+  });
+
+  const field = document.getElementById('siteCode');
+  if(field){
+    field.addEventListener('input', hidePassError);
+    maskPasscodeInput(field);
+  }
+}
+
+
+/* ---------------------------------------------------------------
+   Manual dot-masking
+   The field is type="text" (not type="password") so that Chrome's
+   built-in key/eye password-manager icons never appear on a plain
+   4-digit site passcode. We fake the masked look ourselves and keep
+   the real digits in a data attribute for validation on submit.
+   --------------------------------------------------------------- */
+function maskPasscodeInput(field){
+  field.dataset.real = '';
+
+  field.addEventListener('input', function(event){
+    const cursorWasAtEnd = field.selectionStart === field.value.length;
+
