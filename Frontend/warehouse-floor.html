@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Warehouse Floor — NEXVAULT</title>
+<meta name="description" content="Live rack and slot occupancy for the warehouse, with slot allocation and packing optimization.">
+<link rel="stylesheet" href="css/floor.css">
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="sq">N</div>
+    <div>
+      <b id="whName">Warehouse</b>
+      <span id="whMeta">—</span>
+    </div>
+  </div>
+  <input id="floorSearch" placeholder="🔍 Search slot code, SKU, rack or zone…" aria-label="Search the floor">
+  <div class="hright">
+    <span class="live">● LIVE</span>
+    <button class="btn ghost tiny" id="changeWarehouse" title="Lock this site and pick another">⇄ Change site</button>
+    <button class="btn ghost tiny" id="resetFloor" title="Rebuild this warehouse from opening stock">↺ Reset</button>
+    <span class="avatar" id="whoAmI" title="Sign out">—</span>
+  </div>
+</header>
+
+<!-- =================================================================
+     THE NAVBAR — one job per section
+     FLOOR      the slot-occupancy grid
+     STOCK      book stock in and out, and read the allocation report
+     OPTIMIZER  what the engine is flagging right now
+     REPORTS    zone utilization and travel-distance proof
+     ================================================================= -->
+<nav class="mainnav">
+  <div class="nav-inner">
+    <button class="navlink on" type="button" data-pane="floor" id="navLinkFloor">
+      <span class="nav-ico">▦</span> FLOOR
+      <span class="nav-badge" id="navPendingCount" hidden>0</span>
+    </button>
+    <button class="navlink" type="button" data-pane="threed" id="navLink3D">
+      <span class="nav-ico">🧊</span> 3D VIEW
+      <span class="nav-soon-badge">SOON</span>
+    </button>
+    <button class="navlink" type="button" data-pane="stock" id="navLinkStock">
+      <span class="nav-ico">⇅</span> STOCK IN / OUT
+    </button>
+    <button class="navlink" type="button" data-pane="optimizer" id="navLinkOptimizer">
+      <span class="nav-ico">◈</span> OPTIMIZER
+      <span class="nav-badge" id="navFlagCount" hidden>0</span>
+    </button>
+    <button class="navlink" type="button" data-pane="reports" id="navLinkReports">
+      <span class="nav-ico">▤</span> REPORTS
+    </button>
+  </div>
+</nav>
+
+<div class="demo-banner" id="demoBanner" hidden>
+  Not signed in — showing the floor in demo mode.
+  <a href="signin.html">Sign in as a supervisor</a> to work against your own session.
+</div>
+
+<main>
+
