@@ -63,3 +63,82 @@
 
 <main>
 
+  <!-- The four headline numbers stay visible in every section, so the
+       supervisor always knows how full the building is. -->
+  <div class="stats">
+    <div class="stat">
+      <div class="l">CAPACITY USED</div>
+      <b id="statCapacity">—</b>
+      <small id="statCapacitySub">—</small>
+    </div>
+    <div class="stat">
+      <div class="l">EMPTY SLOTS</div>
+      <b id="statFree">—</b>
+      <small id="statFreeSub">—</small>
+    </div>
+    <div class="stat">
+      <div class="l">WAITING FOR SPACE</div>
+      <b id="statPending">—</b>
+      <small id="statPendingSub">—</small>
+    </div>
+    <div class="stat" id="statAlertsCard">
+      <div class="l">OPTIMIZER FLAGS</div>
+      <b id="statAlerts">—</b>
+      <small id="statAlertsSub">—</small>
+    </div>
+  </div>
+
+  <!-- ============================================================
+       PANE 1 — FLOOR
+       ============================================================ -->
+  <section class="pane on" data-pane-body="floor">
+    <div class="pane-head">
+      <div>
+        <h1>Warehouse Floor</h1>
+        <div class="sub" id="floorTitleMeta">Live spatial occupancy across all storage bays and rack elevations.</div>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab on" data-filter="all">ALL RACKS</button>
+      <button class="tab" data-filter="near-full">NEAR-FULL (≥85%)</button>
+      <button class="tab" data-filter="has-space">HAS SPACE (&lt;40%)</button>
+      <div class="legend">
+        <span><i style="background:linear-gradient(90deg, #34d399, #10b981)"></i>under 40%</span>
+        <span><i style="background:linear-gradient(90deg, #fbbf24, #f59e0b)"></i>40–85%</span>
+        <span><i style="background:linear-gradient(90deg, #f87171, #ef4444)"></i>over 85%</span>
+      </div>
+    </div>
+
+    <div id="racks"></div>
+
+    <div class="pending-panel" id="pendingPanel" hidden>
+      <h4>⚠️ Waiting for space</h4>
+      <div class="hint">These units did not fit anywhere. Remove stock to free a slot and they are placed automatically.</div>
+      <div id="pendingList"></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PANE 3D — 3D SPATIAL VIEW (COMING SOON)
+       ============================================================ -->
+  <section class="pane" data-pane-body="threed">
+    <div class="pane-head">
+      <div>
+        <h1>3D Spatial View</h1>
+        <div class="sub">Interactive isometric warehouse visualization is currently under development.</div>
+      </div>
+    </div>
+
+    <div class="card dark coming-soon-panel">
+      <div class="coming-soon-badge">COMING SOON</div>
+      <div class="coming-soon-icon" aria-hidden="true">🧊</div>
+      <h2>3D View Coming Soon</h2>
+      <p>
+        The interactive 3D spatial floor visualizer is coming soon. Continue managing live rack occupancy, stock allocation, and optimization from the 2D floor view.
+      </p>
+      <div class="coming-soon-actions">
+        <button class="btn" type="button" data-goto-pane="floor">▦ Return to Floor View</button>
+      </div>
+    </div>
+  </section>
