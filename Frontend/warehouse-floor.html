@@ -211,3 +211,62 @@
               <div class="field">TARGET SLOT ID</div>
               <input id="outSlot" placeholder="e.g. A-01-1">
             </div>
+            <div>
+              <div class="field">PICK QUANTITY</div>
+              <input id="outQty" type="number" value="1" min="1">
+            </div>
+          </div>
+
+          <div class="field">SKU IDENTIFIER</div>
+          <input id="outSku" placeholder="e.g. SKU-88213">
+
+          <button type="submit" class="btn wide">Remove and reallocate queue</button>
+        </form>
+
+        <div class="card-tip">
+          <b>💡 Where do I find a slot code?</b>
+          <span>Open the <b>FLOOR</b> section — every occupied row displays its slot code and the SKUs inside it.</span>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="result" id="resultBox" hidden></div>
+
+    <div class="card report-card">
+      <div class="alloc-idle" id="allocIdle">
+        <b>No movement booked yet in this session.</b>
+        <span>Book stock in or out above. The engine will then show every unit it placed, the slot it chose, and the rule that chose it.</span>
+      </div>
+      <div id="allocReport" hidden></div>
+    </div>
+  </section>
+
+  <!-- ============================================================
+       PANE 3 — OPTIMIZER
+       ============================================================ -->
+  <section class="pane" data-pane-body="optimizer">
+    <div class="pane-head">
+      <div>
+        <h1>Optimization Engine & Diagnostics</h1>
+        <div class="sub">Recalculated dynamically from live slot occupancy. Detects rack pressure, overfill risk, and velocity travel mismatch.</div>
+      </div>
+    </div>
+
+    <div class="opt-top">
+      <div class="opt-count">
+        <div class="num-big" id="suggestionCount">0</div>
+        <small>DIAGNOSTIC ADVISORIES</small>
+        <div class="opt-break" id="suggestionBreakdown">—</div>
+      </div>
+      <div class="opt-checks">
+        <h4>Engine Diagnostic Checks</h4>
+        <div class="check-row"><b>⚡ Rack Pressure</b><span>Monitors racks over 90% capacity and suggests alternative bays with lower utilization.</span></div>
+        <div class="check-row"><b>⚠️ Overfill Risk</b><span>Flags individual slots exceeding 92% volume threshold to avoid physical bottlenecking.</span></div>
+        <div class="check-row"><b>⏳ Waiting Queue</b><span>Tracks rejected units awaiting slot availability for automatic putaway.</span></div>
+        <div class="check-row"><b>🎯 Pick Velocity</b><span>Identifies high-velocity items stored in deep aisles away from the loading dock.</span></div>
+      </div>
+    </div>
+
+    <div id="suggestions"></div>
+  </section>
