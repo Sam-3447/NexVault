@@ -353,3 +353,68 @@
         </div>
       </div>
 
+      <!-- Current Items Section -->
+      <div class="inspector-section" style="padding:18px 22px; border-bottom:1px solid #e2e8f0;">
+        <div class="sec-title-row" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h4 style="font-size:12.5px; font-weight:700; color:#0f172a; margin:0;">📦 Inventory Stored in this Slot</h4>
+          <span class="item-count-badge" id="inspUnitCount" style="font-size:10px; font-weight:700; background:#e2e8f0; padding:2px 8px; border-radius:12px; color:#334155;">0 units</span>
+        </div>
+        <div id="inspItemList" class="insp-item-list">
+          <!-- Populated by JS -->
+        </div>
+      </div>
+
+      <!-- Admin Read-Only Notice -->
+      <div id="inspAdminNotice" class="insp-admin-notice" style="display:none;">
+        <span style="font-size:16px;">🔒</span>
+        <span><strong>Enterprise Admin View:</strong> Live slot telemetry and contents are read-only. Stock allocation, relocation, and picking are restricted to floor supervisors.</span>
+      </div>
+
+      <!-- Stock Transfer & Action Drawer -->
+      <div class="inspector-section transfer-box" id="inspTransferBox" style="padding:18px 22px; background:#f8fafc;">
+        <div class="sec-title-row" style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h4 style="font-size:12.5px; font-weight:700; color:#0f172a; margin:0;">⇄ Relocate Stock to Another Slot</h4>
+          <span style="font-size:10px; color:#64748b; font-weight:500;">Validates volume, weight & fragility</span>
+        </div>
+
+        <form id="transferForm" novalidate>
+          <div class="transfer-grid" style="display:grid; grid-template-columns:1.2fr 0.8fr 1.4fr; gap:12px;">
+            <div>
+              <div class="field" style="font-size:9.5px; font-weight:700; color:#64748b; margin-bottom:5px;">SKU TO RELOCATE</div>
+              <select id="transSkuSelect" required style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:9px; font-size:11px; background:#fff;">
+                <option value="">Select item...</option>
+              </select>
+            </div>
+            <div>
+              <div class="field" style="font-size:9.5px; font-weight:700; color:#64748b; margin-bottom:5px;">QUANTITY</div>
+              <input type="number" id="transQty" value="1" min="1" max="50" style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:9px; font-size:11px; background:#fff;">
+            </div>
+            <div>
+              <div class="field" style="font-size:9.5px; font-weight:700; color:#64748b; margin-bottom:5px;">DESTINATION SLOT</div>
+              <select id="transTargetSlot" required style="width:100%; border:1px solid #cbd5e1; border-radius:6px; padding:9px; font-size:11px; background:#fff;">
+                <option value="">Choose target slot...</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="transferFeedback" class="transfer-alert" hidden style="margin-top:12px; padding:10px 14px; border-radius:6px; font-size:11px;"></div>
+
+          <div style="display:flex; gap:10px; margin-top:14px; align-items:center;">
+            <button type="submit" class="btn dark" id="btnConfirmTransfer" style="flex:1; padding:10px; font-weight:600; border-radius:6px;">
+              ⇄ Execute Stock Relocation
+            </button>
+            <button type="button" class="btn" id="btnQuickPick" style="padding:10px 14px; font-weight:600; border-radius:6px; border-color:#fca5a5; color:#dc2626; background:#fef2f2;">
+              📤 Quick Pick SKU
+            </button>
+          </div>
+        </form>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="js/api-config.js"></script>
+<script src="js/floor.js"></script>
+</body>
+</html>
