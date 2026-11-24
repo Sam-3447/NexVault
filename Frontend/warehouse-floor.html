@@ -270,3 +270,86 @@
 
     <div id="suggestions"></div>
   </section>
+
+  <!-- ============================================================
+       PANE 4 — REPORTS
+       ============================================================ -->
+  <section class="pane" data-pane-body="reports">
+    <div class="pane-head">
+      <div>
+        <h1>Analytics & Zone Reports</h1>
+        <div class="sub">Zone-level volumetric utilization across the site and live audit history for this warehouse.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h4>📊 Zone Utilization Metrics</h4>
+      <p class="card-note">Macro utilization breakdown aggregated across all zones, sorted by distance from loading bay.</p>
+      <div id="zones"></div>
+    </div>
+
+    <div class="reports-grid">
+      <div class="card">
+        <h4>📜 Operational Event Trail</h4>
+        <p class="card-note">Audit log of all recent allocations, picks, and replenishment cycles on this floor.</p>
+        <div id="activity"></div>
+      </div>
+
+      <div class="card dark">
+        <h4>🧊 3D SPATIAL VISUALIZER</h4>
+        <b>3D View Coming Soon</b>
+        <small>Volumetric 3D floor geometry and interactive rack inspection are coming soon.</small>
+        <div class="coming-soon-wrap">
+          <div class="viz coming-soon-blur" id="miniViz"></div>
+          <div class="coming-soon-tag">3D VIEW COMING SOON</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<!-- ================= SLOT INSPECTION & TRANSFER MODAL ================= -->
+<div class="modal" id="modalSlotInspector">
+  <div class="modal-panel inspector-panel">
+    <div class="modal-head inspector-head">
+      <div style="display:flex; align-items:center; gap:12px;">
+        <span class="inspector-pill" id="inspSlotId">A-01-1</span>
+        <div>
+          <h3 id="inspRackName" style="color:#fff; font-size:15px; font-weight:700;">Rack A · Fast-pick Zone</h3>
+          <div class="m-sub" id="inspMeta" style="color:#94a3b8; font-size:10px;">Distance from dock: 1 · Level 1 · Bay 1</div>
+        </div>
+      </div>
+      <button class="btn tiny" id="btnCloseInspector" type="button" style="background:#1e293b; color:#fff; border-color:#334155;">✕ Close</button>
+    </div>
+
+    <div class="modal-body inspector-body" style="padding:0;">
+      <!-- Capacity Meters -->
+      <div class="inspector-meters">
+        <div class="insp-meter-card">
+          <div class="meter-head">
+            <span>VOLUME SPACE</span>
+            <b id="inspVolText">0 / 800 L</b>
+          </div>
+          <div class="meter-bar"><i id="inspVolBar" style="width:0%"></i></div>
+          <small id="inspVolPct">0% capacity utilized</small>
+        </div>
+        <div class="insp-meter-card">
+          <div class="meter-head">
+            <span>WEIGHT LOAD</span>
+            <b id="inspWtText">0 / 400 kg</b>
+          </div>
+          <div class="meter-bar"><i id="inspWtBar" style="width:0%"></i></div>
+          <small id="inspWtPct">0% weight load</small>
+        </div>
+        <div class="insp-meter-card">
+          <div class="meter-head">
+            <span>SLOT STATUS</span>
+            <b id="inspStatusBadge" class="insp-badge vacant">VACANT</b>
+          </div>
+          <div style="font-size:10px; color:#64748b; margin-top:8px; line-height:1.4;" id="inspStatusDesc">
+            Ready for inbound stock putaway.
+          </div>
+        </div>
+      </div>
+
