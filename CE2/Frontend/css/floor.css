@@ -678,3 +678,92 @@ h1{ font-size:26px; font-weight:700; letter-spacing:-0.02em; color:#0f172a; }
 .opt-clear b{ font-size:13px; font-weight:700; display:block; margin-bottom:6px; color:#15803d; }
 .opt-clear span{ font-size:11px; color:#166534; line-height:1.6; }
 
+/* =====================================================================
+   8. REPORTS PANE
+   ===================================================================== */
+.reports-grid{
+  display:grid; grid-template-columns:1fr 310px; gap:20px;
+  align-items:start;
+}
+
+.zone-row{
+  display:grid; grid-template-columns:1fr 100px 38px;
+  gap:14px; align-items:center;
+  padding:11px 8px; font-size:10.5px;
+  border-top:1px solid #f1f5f9;
+  border-radius:6px;
+  transition:background .15s ease;
+}
+.zone-row:hover{ background:#f8fafc; }
+.zone-row:first-child{ border-top:none; }
+.zone-name{ color:#0f172a; font-weight:700; display:block; }
+.zone-meta{ color:#64748b; font-size:9.5px; display:block; margin-top:2px; }
+.zone-bar{ height:8px; background:#e2e8f0; border-radius:6px; overflow:hidden; }
+.zone-bar i{ display:block; height:100%; border-radius:6px; transition:width .35s ease; }
+.zone-pct{ text-align:right; color:#0f172a; font-weight:700; font-family:ui-monospace, SFMono-Regular, monospace; font-size:11px; }
+
+.log-row{
+  display:flex; justify-content:space-between; gap:12px;
+  font-size:10.5px; color:#475569; padding:8px 8px;
+  border-top:1px solid #f1f5f9; line-height:1.45;
+  border-radius:5px;
+  transition:background .15s ease;
+}
+.log-row:hover{ background:#f8fafc; }
+.log-row:first-child{ border-top:none; }
+.log-row .ago{ white-space:nowrap; font-family:ui-monospace, SFMono-Regular, monospace; font-size:9.5px; color:#94a3b8; }
+
+/* ---------------- 3D placeholder ---------------- */
+.viz{
+  background:#090d16; height:100px; margin:12px 0;
+  position:relative; overflow:hidden;
+  display:flex; align-items:flex-end; justify-content:center;
+  gap:6px; padding:14px;
+  border-radius:8px;
+  border:1px solid rgba(255,255,255,0.06);
+}
+.viz span{
+  width:14px; background:#1e293b; display:flex;
+  align-items:flex-end; align-self:stretch;
+  border-radius:3px 3px 0 0;
+  overflow:hidden;
+}
+.viz span i{ display:block; width:100%; border-radius:3px 3px 0 0; }
+
+.coming-soon-wrap{ position:relative; }
+.coming-soon-blur{
+  filter:blur(4px);
+  opacity:.55;
+  pointer-events:none;
+  user-select:none;
+}
+.coming-soon-tag{
+  position:absolute;
+  inset:0;
+  display:flex; align-items:center; justify-content:center;
+  font-size:13px; font-weight:700; letter-spacing:.04em;
+  color:#fff;
+  background:rgba(0,0,0,.25);
+}
+
+/* =====================================================================
+   9. MODAL + 3D STAGE
+   ===================================================================== */
+.modal{
+  position:fixed; inset:0; z-index:100;
+  background:rgba(14,17,22,.72);
+  display:none; align-items:center; justify-content:center; padding:24px;
+}
+.modal.on{ display:flex; }
+.modal-panel{
+  background:#fff; width:100%; max-width:880px;
+  max-height:88vh; overflow:auto;
+}
+.modal-head{
+  display:flex; justify-content:space-between; align-items:center;
+  padding:16px 20px; border-bottom:1px solid var(--line);
+}
+.modal-head h3{ font-size:15px; font-weight:600; }
+.modal-head .m-sub{ font-size:10px; color:var(--sub); margin-top:2px; }
+.modal-body{ padding:20px; }
+
