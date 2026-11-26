@@ -354,3 +354,172 @@ h1{ font-size:26px; font-weight:700; letter-spacing:-0.02em; color:#0f172a; }
   cursor:pointer;
   position:relative;
 }
+.slot:hover{
+  background:#f1f5f9;
+  transform:translateX(2px);
+  box-shadow:0 1px 4px rgba(0,0,0,0.04);
+}
+.slot:hover .id{
+  background:var(--blue);
+  color:#fff;
+  transition:all .15s ease;
+}
+.slot .id{ 
+  color:#0f172a; font-weight:700; 
+  font-family:ui-monospace, SFMono-Regular, monospace;
+  font-size:11px;
+  background:#e2e8f0;
+  padding:2px 6px;
+  border-radius:4px;
+  display:inline-block;
+  text-align:center;
+}
+.slot .desc{ font-size:10.5px; color:#334155; }
+.slot .kg{ font-size:9.5px; text-align:right; font-family:ui-monospace, SFMono-Regular, monospace; color:#64748b; }
+.slot .flag{ color:#ef4444; font-weight:700; font-size:9px; background:#fee2e2; padding:1px 5px; border-radius:3px; }
+.slot .pct-sm{ font-size:10.5px; text-align:right; font-weight:700; font-family:ui-monospace, SFMono-Regular, monospace; color:#0f172a; }
+.slot.just-updated{
+  background: #ecfdf5;
+  border-left: 3px solid #10b981;
+  padding-left: 8px;
+  border-radius: 6px;
+  animation: pulse-slot 2.5s ease-out;
+}
+@keyframes pulse-slot{
+  0% { background: #bbf7d0; box-shadow: 0 0 10px rgba(16, 185, 129, 0.5); }
+  50% { background: #ecfdf5; }
+  100% { background: transparent; }
+}
+.sbar{ height:6px; background:#e2e8f0; border-radius:4px; overflow:hidden; }
+.sbar i{ display:block; height:100%; border-radius:4px; transition:width .3s ease; }
+
+.empty{
+  padding:32px 20px; color:#64748b; font-size:11px; text-align:center;
+}
+
+/* ---------------- waiting queue ---------------- */
+.pending-panel{
+  border:1px solid #fecaca; margin-top:20px; padding:16px 20px;
+  background:#fff5f5;
+  border-radius:10px;
+  box-shadow:0 2px 8px rgba(239,68,68,0.06);
+}
+.pending-panel h4{ font-size:13px; font-weight:700; margin-bottom:4px; color:#dc2626; }
+.pending-panel .hint{ font-size:10.5px; color:#991b1b; margin-bottom:12px; line-height:1.45; }
+.pending-row{
+  display:grid; grid-template-columns:100px 1fr 80px;
+  gap:12px; padding:7px 0; font-size:10.5px; color:#4b5563;
+  border-top:1px solid #fee2e2;
+}
+.pending-row .id{ color:#0f172a; font-weight:700; font-family:ui-monospace, SFMono-Regular, monospace; }
+.pending-row .count{ text-align:right; color:#dc2626; font-weight:700; font-family:ui-monospace, SFMono-Regular, monospace; }
+
+/* =====================================================================
+   6. STOCK PANE
+   ===================================================================== */
+.stock-grid{
+  display:grid; grid-template-columns:1fr 1fr; gap:20px;
+  align-items:start;
+}
+.stock-grid > .card:first-child{
+  border-top:4px solid #10b981;
+}
+.stock-grid > .card:nth-child(2){
+  border-top:4px solid var(--blue);
+}
+
+.field{
+  font-size:9.5px; color:#64748b; margin-bottom:6px;
+  text-transform:uppercase; letter-spacing:.06em;
+  font-weight:700;
+}
+
+.card input,
+.card select{
+  width:100%; border:1px solid #cbd5e1; padding:10px 12px;
+  font-size:11px; margin-bottom:14px; background:#fff;
+  border-radius:6px; appearance:none; -webkit-appearance:none;
+  font-family:inherit; color:#0f172a;
+  transition:all .18s ease;
+  box-shadow:0 1px 2px rgba(0,0,0,0.02);
+}
+.card select{
+  -moz-appearance:none;
+  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='10' height='6'><path d='M0 0l5 6 5-6z' fill='%2364748b'/></svg>");
+  background-repeat:no-repeat;
+  background-position:right 12px center;
+  padding-right:28px;
+}
+.card input:focus, .card select:focus{ 
+  outline:none; 
+  border-color:var(--blue); 
+  box-shadow:0 0 0 3px rgba(18, 48, 176, 0.12);
+}
+
+.trio{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+.duo{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+.check{
+  display:flex; align-items:center; gap:8px;
+  font-size:11.5px; margin-bottom:16px; color:#1e293b; cursor:pointer;
+  font-weight:500;
+}
+.check input{
+  width:16px !important; height:16px !important; margin:0 !important; 
+  accent-color:var(--blue);
+  appearance:auto; -webkit-appearance:checkbox; -moz-appearance:checkbox;
+  cursor:pointer;
+}
+
+.card-tip{
+  border-top:1px solid #e2e8f0; margin-top:16px; padding-top:14px;
+  font-size:10.5px; line-height:1.5; color:#64748b;
+  background:#f8fafc;
+  padding:12px;
+  border-radius:6px;
+}
+.card-tip b{ display:block; margin-bottom:4px; font-size:11px; color:#0f172a; }
+.card-tip span{ color:#475569; }
+
+/* ---------------- short result message ---------------- */
+.result{
+  border-left:4px solid var(--sub); padding:14px 16px;
+  margin-bottom:20px; background:#fff;
+  border-top:1px solid #e2e8f0;
+  border-right:1px solid #e2e8f0;
+  border-bottom:1px solid #e2e8f0;
+  border-radius:8px;
+  box-shadow:0 2px 8px rgba(0,0,0,0.03);
+}
+.result .r-title{ font-size:12px; font-weight:700; }
+.result .r-detail{ font-size:10.5px; color:#475569; margin-top:4px; line-height:1.5; }
+.result.good{ border-left-color:#10b981; background:#f0fdf4; border-color:#bbf7d0; }
+.result.good .r-title{ color:#15803d; }
+.result.warn{ border-left-color:#f59e0b; background:#fffbeb; border-color:#fde68a; }
+.result.warn .r-title{ color:#b45309; }
+.result.bad{ border-left-color:#ef4444; background:#fef2f2; border-color:#fecaca; }
+.result.bad .r-title{ color:#b91c1c; }
+
+/* ---------------------------------------------------------------
+   THE ALLOCATION REPORT
+   --------------------------------------------------------------- */
+.report-card{ padding:0; overflow:hidden; }
+
+.alloc-idle{
+  padding:44px 24px; text-align:center;
+  background:linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+}
+.alloc-idle::before{
+  content:"🏭";
+  font-size:32px;
+  display:block;
+  margin-bottom:10px;
+}
+.alloc-idle b{ font-size:13px; font-weight:700; display:block; margin-bottom:6px; color:#0f172a; }
+.alloc-idle span{ font-size:11px; color:#64748b; line-height:1.6; display:block; max-width:460px; margin:0 auto; }
+
+.rep-head{
+  display:flex; justify-content:space-between; align-items:flex-start;
+  gap:16px; padding:20px 24px; border-bottom:1px solid #e2e8f0;
+  background:linear-gradient(180deg, #ffffff 0%, #fafbfc 100%);
+}
