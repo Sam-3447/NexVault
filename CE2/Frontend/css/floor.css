@@ -1486,3 +1486,207 @@ h1{ font-size:26px; font-weight:700; letter-spacing:-0.02em; color:#0f172a; }
   margin-left: 4px;
 }
 
+/* =====================================================================
+   10. WAREHOUSE PICKER  (shared with warehouse-select.html)
+   ===================================================================== */
+.site-grid{
+  display:grid;
+  grid-template-columns:repeat(3, 1fr);
+  gap:16px;
+  margin-top:4px;
+}
+.site{
+  border:1px solid var(--line);
+  background:#fff;
+  padding:18px;
+  text-align:left;
+  font:inherit;
+  color:inherit;
+  display:flex;
+  flex-direction:column;
+  gap:14px;
+  transition:border-color .16s ease, transform .16s ease;
+}
+.site:hover{ border-color:var(--dark); transform:translateY(-2px); }
+.site-top{ display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+.site-city{ font-size:18px; font-weight:600; }
+.site-name{ font-size:10px; color:var(--sub); margin-top:2px; }
+.site-code{
+  font-size:9px; letter-spacing:.06em; color:var(--sub);
+  border:1px solid var(--line); padding:3px 7px; white-space:nowrap;
+}
+.site-note{ font-size:11px; color:var(--sub); line-height:1.45; }
+.site-meter-row{
+  display:flex; justify-content:space-between; align-items:baseline;
+  font-size:9px; letter-spacing:.05em; color:var(--sub);
+  margin-bottom:6px;
+}
+.site-meter-row b{ font-size:15px; color:#111; letter-spacing:0; }
+.site-bar{ height:5px; background:#eee; }
+.site-bar i{ display:block; height:100%; background:var(--redlt); }
+.site-bar i.mid{ background:var(--mid); }
+.site-bar i.high{ background:var(--red); }
+.site-facts{
+  display:flex; gap:12px; font-size:10px; color:var(--sub);
+  border-top:1px solid var(--line); padding-top:11px;
+}
+.site-foot{
+  display:flex; justify-content:space-between; align-items:center;
+  font-size:10px; color:var(--sub);
+}
+.site-foot .go{ color:var(--blue); font-weight:600; }
+.site-help{
+  margin-top:22px; font-size:10px; color:var(--sub);
+  border-top:1px solid var(--line); padding-top:14px;
+}
+
+/* ---------------- passcode modal ---------------- */
+.pass-panel{ max-width:400px; }
+.pass-intro{ font-size:11px; color:var(--sub); margin-bottom:14px; line-height:1.5; }
+.pass-input{
+  width:100%; border:1px solid var(--line);
+  padding:12px; margin-bottom:14px;
+  font-size:20px; letter-spacing:.5em; text-align:center;
+  font-family:Arial,Helvetica,sans-serif;
+}
+.pass-input:focus{ outline:none; border-color:var(--blue); }
+
+.pass-error{
+  border-left:3px solid var(--red);
+  background:#fdf1ef;
+  padding:9px 11px; margin-bottom:14px;
+  font-size:11px; color:var(--red);
+}
+.pass-demo{
+  margin-top:18px; border:1px dashed var(--line); padding:12px 13px;
+}
+.pass-demo-title{
+  font-size:9px; letter-spacing:.07em; color:var(--sub);
+  text-transform:uppercase; margin-bottom:8px;
+}
+.pass-demo-row{
+  display:flex; justify-content:space-between;
+  font-size:10px; color:var(--sub); padding:2px 0;
+}
+.pass-demo-row code{ color:#111; font-family:monospace; }
+
+@keyframes shakeX{
+  0%,100%{ transform:translateX(0); }
+  20%{ transform:translateX(-7px); }
+  40%{ transform:translateX(6px); }
+  60%{ transform:translateX(-4px); }
+  80%{ transform:translateX(3px); }
+}
+.modal-panel.shake{ animation:shakeX .34s ease; }
+
+@media (prefers-reduced-motion:reduce){
+  .modal-panel.shake{ animation:none; }
+  .site:hover{ transform:none; }
+}
+
+/* =====================================================================
+   11. RESPONSIVE
+   ===================================================================== */
+@media (max-width:1000px){
+  .stats{ grid-template-columns:repeat(2,1fr); }
+  .stat:nth-child(2){ border-right:none; }
+  .stock-grid{ grid-template-columns:1fr; }
+  .reports-grid{ grid-template-columns:1fr; }
+  .opt-top{ grid-template-columns:1fr; }
+  .site-grid{ grid-template-columns:1fr; }
+  .rep-row{
+    grid-template-columns:30px 1fr 14px 1fr;
+    row-gap:4px;
+  }
+  .rep-rule, .rep-left{ grid-column:2 / -1; text-align:left; }
+  .rep-rule{ justify-self:start; }
+}
+
+@media (max-width:720px){
+  header{ flex-wrap:wrap; gap:10px; padding:12px 14px; }
+  header input{ width:100%; order:3; }
+  .hright{ flex-wrap:wrap; gap:6px; justify-content:flex-end; }
+  .nav-inner{ overflow-x:auto; padding:0 14px; -webkit-overflow-scrolling:touch; }
+  .navlink{ padding:11px 12px; }
+  main{ padding:16px 12px 50px; }
+  .stats{ grid-template-columns:repeat(2,1fr); }
+  .stat:nth-child(2){ border-right:none; }
+  .stat:nth-child(1), .stat:nth-child(2){ border-bottom:1px solid var(--line); }
+  .stat{ padding:12px 14px; }
+  .stat b{ font-size:22px; }
+  .tabs{ flex-wrap:wrap; gap:6px; }
+  .legend{ width:100%; margin-left:0; margin-top:6px; flex-wrap:wrap; gap:10px; }
+  #racks{ padding:0 12px; }
+  .rack-head{ flex-wrap:wrap; gap:8px; }
+  .bar-wrap{ width:100%; margin-left:0; margin-top:4px; }
+  .slot{ grid-template-columns:52px 1fr 54px; gap:6px; }
+  .slot .id{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .slot .kg{ min-width:0; font-size:9px; text-align:right; }
+  .slot .sbar, .slot .pct-sm{ display:none; }
+  .check-row{ grid-template-columns:1fr; gap:3px; }
+  .zone-row{ grid-template-columns:1fr 60px 30px; }
+  .modal{ padding:12px; }
+  .modal-panel{ width:100%; max-height:92vh; }
+  .stage-controls{ flex-direction:column; align-items:flex-start; gap:8px; }
+  .slider-group{ width:100%; justify-content:space-between; }
+  .slider-group input[type="range"]{ flex:1; }
+}
+
+@media (max-width:480px){
+  header{ padding:10px 12px; }
+  .logo b{ font-size:12px; }
+  .logo span{ font-size:8.5px; }
+  .hright{ width:100%; justify-content:flex-start; gap:5px; }
+  .hright .btn{ padding:5px 7px; font-size:9.5px; }
+  .hright .live{ font-size:9.5px; }
+  .stats{ grid-template-columns:1fr; }
+  .stat{ border-right:none !important; border-bottom:1px solid var(--line) !important; padding:10px 12px; }
+  .stat:last-child{ border-bottom:none !important; }
+  .stat b{ font-size:20px; }
+  .slot{ grid-template-columns:46px 1fr 48px; gap:4px; font-size:9.5px; }
+  .trio{ grid-template-columns:1fr; }
+  .duo{ grid-template-columns:1fr; }
+  .pending-row{ grid-template-columns:70px 1fr 50px; font-size:9px; }
+  .pass-panel{ width:100%; }
+  .pass-input{ font-size:16px; padding:10px; }
+}
+
+/* =========================================================================
+   COMPANY ADMIN VIEW ONLY ENFORCEMENT
+   ========================================================================= */
+.admin-badge {
+  background: rgba(2, 132, 199, 0.12);
+  color: #0284c7;
+  border: 1px solid rgba(2, 132, 199, 0.35);
+  padding: 4px 9px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+body.admin-view [data-pane="stock"],
+body.admin-view [data-pane="optimizer"],
+body.admin-view [data-pane="reports"],
+body.admin-view [data-pane-body="stock"],
+body.admin-view [data-pane-body="optimizer"],
+body.admin-view [data-pane-body="reports"],
+body.admin-view #resetFloor,
+body.admin-view #statAlertsCard,
+body.admin-view #inspTransferBox {
+  display: none !important;
+}
+
+.insp-admin-notice {
+  padding: 14px 22px;
+  background: #f8fafc;
+  border-top: 1px solid #e2e8f0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 11px;
+  color: #475569;
+}
