@@ -1339,3 +1339,150 @@ h1{ font-size:26px; font-weight:700; letter-spacing:-0.02em; color:#0f172a; }
 }
 .stage-legend i{ width:8px; height:8px; display:inline-block; margin-right:4px; }
 
+/* =====================================================================
+   SPATIAL 3D FLOATING HOVER TOOLTIP
+   ===================================================================== */
+.spatial-3d-tooltip {
+  position: fixed;
+  z-index: 99999;
+  pointer-events: none;
+  width: 270px;
+  background: rgba(13, 17, 24, 0.95);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 8px;
+  padding: 12px 14px;
+  color: #f1f5f9;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.65), 0 0 20px rgba(56, 189, 248, 0.2);
+  opacity: 0;
+  transform: scale(0.96);
+  transition: opacity 0.12s ease, transform 0.12s ease;
+  will-change: transform, opacity, left, top;
+}
+.spatial-3d-tooltip.visible {
+  opacity: 1;
+  transform: scale(1);
+}
+.spatial-3d-tooltip .tip-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 4px;
+}
+.spatial-3d-tooltip .tip-id {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 14px;
+  font-weight: 800;
+  color: #ffffff;
+  letter-spacing: 0.05em;
+}
+.spatial-3d-tooltip .tip-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 4px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.spatial-3d-tooltip .tip-badge.good {
+  background: rgba(22, 163, 74, 0.25);
+  color: #4ade80;
+  border: 1px solid rgba(34, 197, 94, 0.4);
+}
+.spatial-3d-tooltip .tip-badge.mid {
+  background: rgba(37, 99, 235, 0.25);
+  color: #60a5fa;
+  border: 1px solid rgba(59, 130, 246, 0.4);
+}
+.spatial-3d-tooltip .tip-badge.bad {
+  background: rgba(220, 38, 38, 0.25);
+  color: #f87171;
+  border: 1px solid rgba(239, 68, 68, 0.4);
+}
+.spatial-3d-tooltip .tip-meta {
+  font-size: 11px;
+  color: #94a3b8;
+  margin-bottom: 10px;
+  line-height: 1.4;
+}
+.spatial-3d-tooltip .tip-meta .tip-zone {
+  color: #38bdf8;
+  font-weight: 600;
+}
+.spatial-3d-tooltip .tip-bars {
+  background: rgba(0, 0, 0, 0.35);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+.spatial-3d-tooltip .tip-bar-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #cbd5e1;
+  margin-bottom: 3px;
+}
+.spatial-3d-tooltip .tip-bar-row b {
+  color: #fff;
+}
+.spatial-3d-tooltip .tip-bar {
+  height: 5px;
+  background: rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  overflow: hidden;
+}
+.spatial-3d-tooltip .tip-bar i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  transition: width 0.2s ease;
+}
+.spatial-3d-tooltip .tip-bar i.good { background: #16a34a; }
+.spatial-3d-tooltip .tip-bar i.mid { background: #2563eb; }
+.spatial-3d-tooltip .tip-bar i.bad { background: #ef4444; }
+
+.spatial-3d-tooltip .tip-contents {
+  font-size: 11px;
+  color: #cbd5e1;
+  max-height: 110px;
+  overflow-y: auto;
+}
+.spatial-3d-tooltip .tip-empty {
+  color: #4ade80;
+  font-size: 11px;
+  font-style: italic;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.spatial-3d-tooltip .tip-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+.spatial-3d-tooltip .tip-item:last-child {
+  border-bottom: none;
+}
+.spatial-3d-tooltip .tip-item b {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #e2e8f0;
+}
+.spatial-3d-tooltip .tip-item span {
+  font-size: 10px;
+  color: #94a3b8;
+}
+.spatial-3d-tooltip .tip-flag {
+  color: #f59e0b;
+  font-size: 9px;
+  font-weight: 700;
+  background: rgba(245, 158, 11, 0.15);
+  padding: 1px 4px;
+  border-radius: 3px;
+  margin-left: 4px;
+}
+
