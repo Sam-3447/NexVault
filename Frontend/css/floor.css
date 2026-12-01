@@ -1227,3 +1227,175 @@ h1{ font-size:26px; font-weight:700; letter-spacing:-0.02em; color:#0f172a; }
   font-size: 10px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
 }
+.rack-header-3d .rack-zone-badge{
+  color: #94a3b8;
+  font-size: 8px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.bays{
+  display: grid;
+  grid-template-columns: repeat(2, 36px);
+  gap: 8px;
+  transform-style: preserve-3d;
+  background: rgba(255, 255, 255, 0.015);
+  padding: 4px;
+  border-radius: 4px;
+  border: 1px solid rgba(255, 255, 255, 0.04);
+}
+.bay{
+  display: grid;
+  gap: 8px;
+  transform-style: preserve-3d;
+}
+
+/* One slot = one 3D crate box. --h is its fill, in pixels of height. */
+.box3{
+  position: relative;
+  width: 36px;
+  height: 36px;
+  transform-style: preserve-3d;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.box3:hover{
+  transform: translateZ(4px);
+}
+
+/* Floorpad: Industrial Pallet base */
+.box3 .floorpad{
+  position: absolute;
+  inset: 0;
+  background: #141c2b;
+  border: 1px solid #28374d;
+  border-radius: 2px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.box3 .slot-mini-label{
+  display: none;
+  font-size: 7px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: #475569;
+  user-select: none;
+}
+
+/* Vacant wireframe slot */
+.box3.vacant .floorpad{
+  background: rgba(15, 23, 42, 0.4);
+  border: 1px dashed rgba(56, 189, 248, 0.25);
+  box-shadow: inset 0 0 8px rgba(56, 189, 248, 0.03);
+}
+.box3.vacant .slot-mini-label{
+  display: block;
+}
+.box3.vacant:hover .floorpad{
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.12);
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+}
+.box3.vacant .top,
+.box3.vacant .wall-s,
+.box3.vacant .wall-e,
+.box3.vacant .wall-n,
+.box3.vacant .wall-w{
+  display: none;
+}
+
+/* 3D Box Faces with realistic directional lighting & bevels */
+.box3 .top{
+  position: absolute;
+  inset: 0;
+  transform: translateZ(var(--h));
+  background: linear-gradient(135deg, #38bdf8 0%, #0284c7 100%);
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 2px;
+  box-shadow: inset 0 0 6px rgba(255, 255, 255, 0.3);
+}
+.box3 .wall-s{
+  position: absolute;
+  left: 0; bottom: 0;
+  width: 36px; height: var(--h);
+  transform-origin: bottom center;
+  transform: rotateX(-90deg);
+  background: #0284c7;
+  filter: brightness(0.72);
+  border-top: 1px solid rgba(255, 255, 255, 0.25);
+}
+.box3 .wall-e{
+  position: absolute;
+  right: 0; top: 0;
+  width: var(--h); height: 36px;
+  transform-origin: right center;
+  transform: rotateY(90deg);
+  background: #0284c7;
+  filter: brightness(0.88);
+  border-left: 1px solid rgba(255, 255, 255, 0.25);
+}
+.box3 .wall-n{
+  position: absolute;
+  left: 0; top: 0;
+  width: 36px; height: var(--h);
+  transform-origin: top center;
+  transform: rotateX(90deg);
+  background: #0284c7;
+  filter: brightness(0.60);
+}
+.box3 .wall-w{
+  position: absolute;
+  left: 0; top: 0;
+  width: var(--h); height: 36px;
+  transform-origin: left center;
+  transform: rotateY(-90deg);
+  background: #0284c7;
+  filter: brightness(0.78);
+}
+
+/* Fill levels: Low (<40% fill) -> Enterprise Forest Green (Healthy Capacity) */
+.box3.low .top{ background: linear-gradient(135deg, #16a34a 0%, #15803d 100%); }
+.box3.low .wall-s, .box3.low .wall-e, .box3.low .wall-n, .box3.low .wall-w{ background: #15803d; }
+
+/* Fill levels: Mid (40-85% fill) -> Enterprise Corporate Blue (Standard Operating Load) */
+.box3.mid .top{ background: linear-gradient(135deg, #2563eb 0%, #1d4ed8 100%); }
+.box3.mid .wall-s, .box3.mid .wall-e, .box3.mid .wall-n, .box3.mid .wall-w{ background: #1d4ed8; }
+
+/* Fill levels: High (>85% fill) -> Operational Alert Crimson (Capacity Threshold) */
+.box3.high .top{ background: linear-gradient(135deg, #ef4444 0%, #b91c1c 100%); }
+.box3.high .wall-s, .box3.high .wall-e, .box3.high .wall-n, .box3.high .wall-w{ background: #b91c1c; }
+
+/* Hover highlight on crates - Enterprise B2B bounding box */
+.box3:not(.vacant):hover .top{
+  border-color: #ffffff;
+  box-shadow: 0 0 12px rgba(37, 99, 235, 0.6), inset 0 0 6px rgba(255, 255, 255, 0.4);
+}
+
+/* Rack key sits outside the rotated scene so it stays readable. */
+.rack-key{
+  position:relative;
+  z-index:2;
+  display:flex; flex-wrap:wrap; gap:8px;
+  justify-content:center;
+  margin-top:40px;
+  padding-top:22px;
+  background:#0e1116;
+}
+.rack-key .k{
+  display:flex; align-items:center; gap:7px;
+  border:1px solid #262f3d;
+  padding:6px 10px;
+  font-size:9px; color:#8a8b93;
+  letter-spacing:.04em;
+}
+.rack-key .k b{ color:#e9ecf1; font-size:10px; }
+.rack-key .k .dot{ width:7px; height:7px; display:inline-block; }
+.rack-key .k .dist{ color:#5f6a7a; }
+.dock-note{
+  text-align:center; margin-top:14px;
+  font-size:9px; color:#5f6a7a; letter-spacing:.1em;
+}
+.stage-legend{
+  display:flex; gap:16px; justify-content:center;
+  margin-top:18px; font-size:9px; color:var(--sub);
+}
