@@ -519,3 +519,122 @@ function warehouseStats(warehouse){
   };
 }
 
+/* =====================================================================
+   3. THE ALGORITHM
+   First-fit-decreasing, with two additions on top of the base heuristic:
+     - slots are ranked by travel distance against item velocity
+     - a slot is only a candidate if it passes the safety checks
+   ===================================================================== */
+
+/* Turn one stock entry into individual units. Bin packing works on
+   units, not on a quantity field. */
+function expandToUnits(warehouse, entry){
+  const units = [];
+  const volume = volumeOf(entry.l, entry.w, entry.h);
+  for(let i = 0; i < entry.qty; i++){
+    units.push({
+      ref: makeRef(),
+      sku: entry.sku,
+      name: entry.name,
+      l: entry.l, w: entry.w, h: entry.h,
+      volume: Number(volume.toFixed(2)),
+      weight: entry.weight,
+      velocity: entry.velocity,
+      fragile: entry.fragile,
+      addedAt: Date.now()
+    });
+  }
+  return units;
+}
+
+function makeRef(){
+  return 'U' + Math.random().toString(36).slice(2, 8).toUpperCase();
+}
+
+/* ---------------------------------------------------------------
+   SAFETY CHECKS
+   Every reason a slot can refuse a unit lives here, so the UI can
+   explain a refusal instead of just failing.
+   --------------------------------------------------------------- */
+function slotAccepts(slot, unit){
+  if(unit.volume > slot.maxVolume){
+    return { ok:false, reason:'Unit is larger than the slot' };
+  }
+  if(usedVolume(slot) + unit.volume > slot.maxVolume){
+    return { ok:false, reason:'Not enough space left' };
+  }
+  if(usedWeight(slot) + unit.weight > slot.maxWeight){
+    return { ok:false, reason:'Would exceed the slot weight limit' };
+  }
+  // Nothing is ever stacked on top of something fragile.
+  if(hasFragile(slot)){
+    return { ok:false, reason:'Slot holds a fragile unit' };
+  }
+  // A fragile unit gets a slot to itself.
+  if(unit.fragile && slot.units.length > 0){
+    return { ok:false, reason:'Fragile unit needs an empty slot' };
+  }
+  return { ok:true };
+}
+
+/* ---------------------------------------------------------------
+   SLOT RANKING
+   Fast movers are pulled many times a day, so they belong near the
+   dock. Slow movers are pulled rarely, so they go deep and leave the
+   short walk free. Where two slots rank equally, the tighter fit wins,
+   which is what keeps wasted space down.
+   --------------------------------------------------------------- */
+function rankSlots(candidates, unit){
+  const distances = candidates.map(entry => entry.rack.distanceFromDock);
+  const middle = (Math.min(...distances) + Math.max(...distances)) / 2;
+
+  return candidates.slice().sort((a, b) => {
+    const da = a.rack.distanceFromDock;
+    const db = b.rack.distanceFromDock;
+
+    if(unit.velocity === 'fast' && da !== db){
+      return da - db;                       // nearest dock first
+    }
+    if(unit.velocity === 'slow' && da !== db){
+      return db - da;                       // deepest first
+    }
+    if(unit.velocity === 'medium'){
+      const offsetA = Math.abs(da - middle);
+      const offsetB = Math.abs(db - middle);
+      if(offsetA !== offsetB) return offsetA - offsetB;
+    }
+    // Tie-break: least space left over after the unit goes in.
+    return (freeVolume(a.slot) - unit.volume) - (freeVolume(b.slot) - unit.volume);
+  });
+}
+
+/* ---------------------------------------------------------------
+   FIND A SLOT
+   Filter to slots that will accept the unit, rank them, take the
+   first. That "take the first" is the first-fit part.
+
+   findSlotDetailed also hands back the full ranked shortlist, which
+   is what lets the allocation report explain the choice instead of
+   just announcing it. The decision itself is unchanged: ranked[0].
+   --------------------------------------------------------------- */
+function findSlotDetailed(warehouse, unit){
+  const everySlot = allSlots(warehouse);
+  const candidates = everySlot.filter(entry => slotAccepts(entry.slot, unit).ok);
+
+  if(candidates.length === 0){
+    return { target:null, ranked:[], totalSlots: everySlot.length };
+  }
+  const ranked = rankSlots(candidates, unit);
+  return { target: ranked[0], ranked: ranked, totalSlots: everySlot.length };
+}
+
+function findSlotFor(warehouse, unit){
+  return findSlotDetailed(warehouse, unit).target;
+}
+
+/* ---------------------------------------------------------------
+   WHY THIS SLOT
+   Reads the shortlist the ranking produced and reports which rule
+   actually decided the winner. Pure reporting — it never changes
+   where a unit goes.
+   --------------------------------------------------------------- */
