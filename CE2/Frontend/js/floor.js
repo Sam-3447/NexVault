@@ -638,3 +638,107 @@ function findSlotFor(warehouse, unit){
    actually decided the winner. Pure reporting — it never changes
    where a unit goes.
    --------------------------------------------------------------- */
+function explainChoice(ranked, unit){
+  const chosen = ranked[0];
+  const distances = ranked.map(entry => entry.rack.distanceFromDock);
+  const spread = Array.from(new Set(distances)).sort((a, b) => a - b);
+  const leftover = Math.round(freeVolume(chosen.slot) - unit.volume);
+
+  let rule = 'Tightest fit';
+  let text = '';
+
+  if(spread.length > 1 && unit.velocity === 'fast'){
+    rule = 'Velocity';
+    text = `Fast mover, so the nearest rack with room wins. ${chosen.rack.name} sits ${chosen.rack.distanceFromDock} from the dock — the racks that had space ranged ${spread[0]} to ${spread[spread.length - 1]}.`;
+  }else if(spread.length > 1 && unit.velocity === 'slow'){
+    rule = 'Velocity';
+    text = `Slow mover, so it is stored deep and leaves the short walk free. ${chosen.rack.name} sits ${chosen.rack.distanceFromDock} from the dock — the furthest that had room.`;
+  }else if(spread.length > 1 && unit.velocity === 'medium'){
+    rule = 'Velocity';
+    const middle = (Math.min(...distances) + Math.max(...distances)) / 2;
+    text = `Medium mover, so it aims for the middle of the floor (${middle} from the dock). ${chosen.rack.name} at ${chosen.rack.distanceFromDock} was the closest rack to that.`;
+  }else{
+    text = `Every slot that could take this unit sat the same distance from the dock, so the tie-break decided it — the slot left with the least spare room.`;
+  }
+
+  const tied = ranked.filter(entry => entry.rack.distanceFromDock === chosen.rack.distanceFromDock).length;
+  if(rule === 'Velocity' && tied > 1){
+    text += ` ${tied} slots tied at that distance, so the tightest fit chose between them.`;
+  }
+
+  return {
+    rule: rule,
+    text: text,
+    leftover: leftover,
+    considered: ranked.length
+  };
+}
+
+/* ---------------------------------------------------------------
+   ALLOCATE A BATCH
+   Sorting largest-first is the "decreasing" part of
+   first-fit-decreasing. Big awkward units get the pick of the
+   shelves while space is still open; small units fill the gaps.
+   --------------------------------------------------------------- */
+function allocateBatch(warehouse, units, options){
+  const settings = options || {};
+  const queue = units.slice().sort((a, b) => b.volume - a.volume);
+  const placed = [];
+  const rejected = [];
+
+  queue.forEach((unit, index) => {
+    const search = findSlotDetailed(warehouse, unit);
+    const target = search.target;
+
+    if(target){
+      // Worked out before the unit goes in, while the slot still
+      // shows the free space the decision was made against.
+      const why = explainChoice(search.ranked, unit);
+
+      unit.slotId = target.slot.id;
+      target.slot.units.push(unit);
+
+      placed.push({
+        unit: unit,
+        slotId: target.slot.id,
+        rack: target.rack.name,
+        rackId: target.rack.id,
+        zone: target.rack.zone,
+        distance: target.rack.distanceFromDock,
+        queuePosition: index + 1,
+        queueSize: queue.length,
+        totalSlots: search.totalSlots,
+        why: why
+      });
+    }else{
+      rejected.push({
+        unit: unit,
+        reason: whyNothingFits(warehouse, unit),
+        queuePosition: index + 1,
+        queueSize: queue.length
+      });
+      warehouse.pending.push(unit);
+    }
+  });
+
+  if(!settings.silent && placed.length){
+    addLog(warehouse, `Placed ${placed.length} unit${placed.length > 1 ? 's' : ''} of ${queue[0].sku}.`);
+  }
+
+  return { placed: placed, rejected: rejected };
+}
+
+/* The most common refusal across the whole floor, so the message
+   the supervisor sees is the actual blocker. */
+function whyNothingFits(warehouse, unit){
+  const reasons = allSlots(warehouse)
+    .map(entry => slotAccepts(entry.slot, unit).reason)
+    .filter(Boolean);
+
+  if(reasons.length === 0) return 'No slot available';
+
+  const tally = {};
+  reasons.forEach(reason => { tally[reason] = (tally[reason] || 0) + 1; });
+  return Object.keys(tally).sort((a, b) => tally[b] - tally[a])[0];
+}
+
