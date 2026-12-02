@@ -287,3 +287,171 @@ function buildRackPlan(slotsWanted){
 const BAYS_PER_RACK = 4;
 const LEVELS_PER_BAY = 2;
 
+function buildEmptyWarehouse(id){
+  const info = warehouseInfo(id);
+  let plan = RACK_PLANS[id];
+  if(!plan || !plan.length){
+    if(info && info.rackPlan && info.rackPlan.length){
+      plan = info.rackPlan;
+      RACK_PLANS[id] = plan;
+    }else{
+      plan = buildRackPlan(32);
+      RACK_PLANS[id] = plan;
+    }
+  }
+
+  const racks = plan.map(entry => {
+    const slots = [];
+    for(let bay = 1; bay <= BAYS_PER_RACK; bay++){
+      for(let level = 1; level <= LEVELS_PER_BAY; level++){
+        slots.push({
+          id: `${entry.id}-${String(bay).padStart(2,'0')}-${level}`,
+          rackId: entry.id,
+          rackName: entry.name,
+          zone: entry.zone,
+          distanceFromDock: entry.distanceFromDock,
+          bay: bay,
+          level: level,
+          maxVolume: entry.maxVolume || (entry.id >= 'E' ? 1300 : 800),
+          maxWeight: entry.maxWeight || (entry.id >= 'E' ? 800 : 400),
+          units: []
+        });
+      }
+    }
+    return {
+      id: entry.id,
+      name: entry.name,
+      zone: entry.zone,
+      distanceFromDock: entry.distanceFromDock,
+      slots: slots
+    };
+  });
+
+  return {
+    id: id,
+    name: info ? info.name : id,
+    sector: info ? info.city : '',
+    racks: racks,
+    pending: [],
+    log: []
+  };
+}
+
+/* Opening stock per site, so the three warehouses do not look alike.
+   These go through the real algorithm, not straight into slots. */
+const SEED_STOCK = {
+  'WH-MOH': [
+    { sku:'SKU-88213', name:'Pallet wrap',     l:100, w:80, h:70, weight:22, velocity:'fast',   fragile:false, qty:16 },
+    { sku:'SKU-40410', name:'Carton stock',    l:80,  w:60, h:60, weight:14, velocity:'fast',   fragile:false, qty:14 },
+    { sku:'SKU-21877', name:'Label rolls',     l:40,  w:40, h:30, weight:4,  velocity:'fast',   fragile:false, qty:18 },
+    { sku:'SKU-12190', name:'Bin flats',       l:120, w:80, h:40, weight:11, velocity:'medium', fragile:false, qty:12 },
+    { sku:'SKU-63155', name:'Cold packs',      l:90,  w:70, h:50, weight:16, velocity:'medium', fragile:false, qty:9 },
+    { sku:'SKU-47720', name:'Returns cartons', l:70,  w:50, h:50, weight:8,  velocity:'medium', fragile:false, qty:10 },
+    { sku:'SKU-73004', name:'Spare motors',    l:60,  w:60, h:60, weight:28, velocity:'slow',   fragile:false, qty:9 },
+    { sku:'SKU-55021', name:'Glass panels',    l:100, w:70, h:40, weight:20, velocity:'slow',   fragile:true,  qty:3 }
+  ],
+  'WH-CHD': [
+    { sku:'SKU-30112', name:'Retail cartons',  l:80,  w:60, h:50, weight:12, velocity:'fast',   fragile:false, qty:12 },
+    { sku:'SKU-21877', name:'Label rolls',     l:40,  w:40, h:30, weight:4,  velocity:'fast',   fragile:false, qty:14 },
+    { sku:'SKU-66840', name:'Shelf brackets',  l:90,  w:50, h:40, weight:19, velocity:'medium', fragile:false, qty:10 },
+    { sku:'SKU-47720', name:'Returns cartons', l:70,  w:50, h:50, weight:8,  velocity:'medium', fragile:false, qty:8 },
+    { sku:'SKU-55021', name:'Glass panels',    l:100, w:70, h:40, weight:20, velocity:'slow',   fragile:true,  qty:2 },
+    { sku:'SKU-73004', name:'Spare motors',    l:60,  w:60, h:60, weight:28, velocity:'slow',   fragile:false, qty:6 }
+  ],
+  'WH-PAT': [
+    { sku:'SKU-90355', name:'Bulk sacks',      l:110, w:90, h:60, weight:34, velocity:'slow',   fragile:false, qty:9 },
+    { sku:'SKU-73004', name:'Spare motors',    l:60,  w:60, h:60, weight:28, velocity:'slow',   fragile:false, qty:8 },
+    { sku:'SKU-12190', name:'Bin flats',       l:120, w:80, h:40, weight:11, velocity:'medium', fragile:false, qty:7 },
+    { sku:'SKU-30112', name:'Retail cartons',  l:80,  w:60, h:50, weight:12, velocity:'fast',   fragile:false, qty:6 }
+  ]
+};
+
+/* Which warehouse is the supervisor working in right now? */
+function activeWarehouseId(){
+  return localStorage.getItem(FLOOR_KEYS.active);
+}
+
+function storageKeyFor(id){
+  return FLOOR_KEYS.warehousePrefix + id;
+}
+
+// Synchronize warehouse live with MongoDB Atlas Cloud
+async function syncFromCloud(id){
+  try{
+    const endpoint = typeof getApiUrl === 'function' ? getApiUrl('/api/warehouse/' + id) : '/api/warehouse/' + id;
+    const res = await fetch(endpoint);
+    if(res.ok){
+      const data = await res.json();
+      if(data && data.success && data.warehouse && data.warehouse.racks && data.warehouse.racks.length){
+        WAREHOUSE = data.warehouse;
+        try{ localStorage.setItem(storageKeyFor(id), JSON.stringify(WAREHOUSE)); }catch(e){}
+        if(typeof renderAll === 'function') renderAll();
+        if(typeof updateHeaderStats === 'function') updateHeaderStats();
+        if(typeof render3D === 'function') render3D();
+        console.log(`[MongoDB Atlas] Live warehouse ${id} loaded from cloud`);
+      }
+    }
+  }catch(err){
+    // Graceful offline fallback
+  }
+}
+
+function loadWarehouse(id){
+  // Trigger background cloud sync from MongoDB Atlas
+  syncFromCloud(id);
+
+  try{
+    const raw = localStorage.getItem(storageKeyFor(id));
+    if(raw){
+      const parsed = JSON.parse(raw);
+      if(parsed && parsed.racks && Array.isArray(parsed.racks) && parsed.racks.length > 0){
+        return parsed;
+      }
+    }
+  }catch(err){
+    console.warn('Could not read the warehouse map:', err);
+  }
+
+  const fresh = buildEmptyWarehouse(id);
+  (SEED_STOCK[id] || []).forEach(entry => {
+    allocateBatch(fresh, expandToUnits(fresh, entry), { silent:true });
+  });
+  addLog(fresh, 'Warehouse map created with opening stock.');
+  saveWarehouse(fresh);
+  return fresh;
+}
+
+function saveWarehouse(warehouse){
+  try{
+    localStorage.setItem(storageKeyFor(warehouse.id), JSON.stringify(warehouse));
+  }catch(err){
+    console.warn('Could not save the warehouse map:', err);
+  }
+
+  // Persist floor state directly to MongoDB Atlas
+  try{
+    const syncUrl = typeof getApiUrl === 'function' ? getApiUrl('/api/warehouse/sync') : '/api/warehouse/sync';
+    const session = (function(){ try { return JSON.parse(localStorage.getItem(FLOOR_KEYS.session)); } catch(e){ return null; } })();
+    const whMeta = typeof warehouseInfo === 'function' ? warehouseInfo(warehouse.id) : null;
+    const currentCompany = (whMeta && whMeta.company) || (session && session.company) || '';
+
+    fetch(syncUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        warehouseId: warehouse.id,
+        companyName: currentCompany,
+        name: whMeta ? whMeta.name : undefined,
+        city: whMeta ? whMeta.city : undefined,
+        passcode: whMeta ? whMeta.passcode : undefined,
+        racks: warehouse.racks
+      })
+    }).catch(err => console.warn('[MongoDB Sync Note]', err.message));
+  }catch(e){}
+}
+
+function addLog(warehouse, text){
+  warehouse.log.unshift({ text: text, at: Date.now() });
+  warehouse.log = warehouse.log.slice(0, 20);
+}
+
