@@ -145,3 +145,158 @@ async function syncWarehousesForCompany(companyName){
     }
   }catch(e){}
 }
+
+/* Rack layouts differ per site, which is why the three warehouses
+   report different capacity. distanceFromDock is what makes the
+   velocity ranking possible: 1 = at the loading dock. */
+const RACK_PLANS = {
+  'WH-MOH': [
+    { id:'A', name:'Rack A', zone:'Fast-pick',       distanceFromDock:1, maxVolume:900,  maxWeight:450 },
+    { id:'F', name:'Rack F', zone:'Outbound stage',  distanceFromDock:1, maxVolume:600,  maxWeight:300 },
+    { id:'C', name:'Rack C', zone:'Cold zone',       distanceFromDock:2, maxVolume:800,  maxWeight:400 },
+    { id:'B', name:'Rack B', zone:'Bulk overrun',    distanceFromDock:3, maxVolume:1400, maxWeight:900 },
+    { id:'E', name:'Rack E', zone:'Returns staging', distanceFromDock:4, maxVolume:700,  maxWeight:350 },
+    { id:'D', name:'Rack D', zone:'Reserve cage',    distanceFromDock:5, maxVolume:1200, maxWeight:700 }
+  ],
+  'WH-CHD': [
+    { id:'A', name:'Rack A', zone:'Fast-pick',      distanceFromDock:1, maxVolume:800,  maxWeight:400 },
+    { id:'B', name:'Rack B', zone:'Outbound stage', distanceFromDock:2, maxVolume:700,  maxWeight:350 },
+    { id:'C', name:'Rack C', zone:'General store',  distanceFromDock:3, maxVolume:1100, maxWeight:650 },
+    { id:'D', name:'Rack D', zone:'Reserve cage',   distanceFromDock:4, maxVolume:1000, maxWeight:600 },
+    { id:'E', name:'Rack E', zone:'Deep store',     distanceFromDock:5, maxVolume:1300, maxWeight:800 }
+  ],
+  'WH-PAT': [
+    { id:'A', name:'Rack A', zone:'Fast-pick',    distanceFromDock:1, maxVolume:700,  maxWeight:350 },
+    { id:'B', name:'Rack B', zone:'Bulk overrun', distanceFromDock:2, maxVolume:1500, maxWeight:950 },
+    { id:'C', name:'Rack C', zone:'Deep store',   distanceFromDock:4, maxVolume:1400, maxWeight:900 },
+    { id:'D', name:'Rack D', zone:'Reserve cage', distanceFromDock:5, maxVolume:1200, maxWeight:700 }
+  ]
+};
+
+/* Warehouses the platform admin has approved get stored separately
+   and merged in here, so every page that loads this file sees them
+   alongside the three the company started with. */
+function loadApprovedSites(){
+  try{
+    const raw = localStorage.getItem(FLOOR_KEYS.extraSites);
+    return raw ? JSON.parse(raw) : [];
+  }catch(err){
+    console.warn('Could not read approved warehouses:', err);
+    return [];
+  }
+}
+
+function saveApprovedSites(list){
+  try{
+    localStorage.setItem(FLOOR_KEYS.extraSites, JSON.stringify(list));
+  }catch(err){
+    console.warn('Could not save approved warehouses:', err);
+  }
+}
+
+function mergeApprovedSites(){
+  const removed = typeof loadRemovedSites === 'function' ? loadRemovedSites() : [];
+  const approved = loadApprovedSites().filter(site => site && site.id && !removed.includes(site.id));
+
+  approved.forEach(site => {
+    const existing = WAREHOUSE_DIRECTORY.find(entry => entry.id === site.id);
+    if(existing){
+      existing.name = site.name || existing.name;
+      existing.city = site.city || existing.city;
+      existing.address = site.address || existing.address;
+      existing.passcode = site.passcode || existing.passcode;
+      existing.note = site.note || existing.note;
+      existing.company = site.company || existing.company;
+    } else {
+      WAREHOUSE_DIRECTORY.push({
+        id: site.id,
+        name: site.name,
+        city: site.city,
+        address: site.address,
+        passcode: site.passcode,
+        note: site.note,
+        company: site.company,
+        openedAt: site.openedAt
+      });
+    }
+    if(site.rackPlan && site.rackPlan.length){
+      RACK_PLANS[site.id] = site.rackPlan;
+    }
+  });
+}
+
+// runs as soon as this file loads, before any page code
+mergeApprovedSites();
+
+/* Deleted warehouses (approved removal requests) drop out here,
+   so a removed site does not reappear on the next page load. */
+function loadRemovedSites(){
+  try{
+    const raw = localStorage.getItem(FLOOR_KEYS.removedSites);
+    return raw ? JSON.parse(raw) : [];
+  }catch(err){
+    console.warn('Could not read removed warehouses:', err);
+    return [];
+  }
+}
+
+function saveRemovedSites(list){
+  try{
+    localStorage.setItem(FLOOR_KEYS.removedSites, JSON.stringify(list));
+  }catch(err){
+    console.warn('Could not save removed warehouses:', err);
+  }
+}
+
+function applyRemovedSites(){
+  const removed = loadRemovedSites();
+  if(!removed.length) return;
+  WAREHOUSE_DIRECTORY = WAREHOUSE_DIRECTORY.filter(entry => !removed.includes(entry.id));
+}
+
+applyRemovedSites();
+
+const ZONE_NAMES = [
+  'Fast-pick', 'Outbound stage', 'General store',
+  'Bulk overrun', 'Deep store', 'Reserve cage',
+  'Returns staging', 'Overflow'
+];
+
+/* Racks are sized to the slots the company asked for: eight slots
+   per rack, and each rack sits a little further from the dock. */
+function buildRackPlan(slotsWanted){
+  const num = Number(slotsWanted) || 32;
+  const rackCount = Math.max(2, Math.min(8, Math.round(num / 8)));
+  const plan = [];
+  for(let i = 0; i < rackCount; i++){
+    const letter = String.fromCharCode(65 + i);
+    const deep = i >= rackCount / 2;
+    plan.push({
+      id: letter,
+      name: 'Rack ' + letter,
+      zone: ZONE_NAMES[i % ZONE_NAMES.length],
+      distanceFromDock: i + 1,
+      maxVolume: deep ? 1300 : 800,
+      maxWeight: deep ? 800 : 400
+    });
+  }
+  return plan;
+}
+
+/* Four bays per rack, two levels per bay = 8 slots per rack. */
+const BAYS_PER_RACK = 4;
+const LEVELS_PER_BAY = 2;
+
+function buildEmptyWarehouse(id){
+  const info = warehouseInfo(id);
+  let plan = RACK_PLANS[id];
+  if(!plan || !plan.length){
+    if(info && info.rackPlan && info.rackPlan.length){
+      plan = info.rackPlan;
+      RACK_PLANS[id] = plan;
+    }else{
+      plan = buildRackPlan(32);
+      RACK_PLANS[id] = plan;
+    }
+  }
+
