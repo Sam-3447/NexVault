@@ -455,3 +455,67 @@ function addLog(warehouse, text){
   warehouse.log = warehouse.log.slice(0, 20);
 }
 
+/* =====================================================================
+   2. MEASUREMENTS
+   Dimensions are centimetres, volume is litres, weight is kilograms.
+   ===================================================================== */
+
+function volumeOf(l, w, h){
+  return (l * w * h) / 1000;          // cm³ -> litres
+}
+
+function usedVolume(slot){
+  return slot.units.reduce((total, unit) => total + unit.volume, 0);
+}
+
+function usedWeight(slot){
+  return slot.units.reduce((total, unit) => total + unit.weight, 0);
+}
+
+function freeVolume(slot){
+  return (slot.maxVolume || 900) - usedVolume(slot);
+}
+
+function slotFill(slot){
+  const max = slot.maxVolume || 900;
+  return max ? Math.round((usedVolume(slot) / max) * 100) : 0;
+}
+
+function rackFill(rack){
+  if(!rack || !rack.slots) return 0;
+  const capacity = rack.slots.reduce((total, slot) => total + (slot.maxVolume || 900), 0);
+  const filled = rack.slots.reduce((total, slot) => total + usedVolume(slot), 0);
+  return capacity ? Math.round((filled / capacity) * 100) : 0;
+}
+
+function allSlots(warehouse){
+  return warehouse.racks.flatMap(rack =>
+    rack.slots.map(slot => ({ slot: slot, rack: rack }))
+  );
+}
+
+function findSlotById(warehouse, slotId){
+  const wanted = String(slotId).trim().toUpperCase();
+  return allSlots(warehouse).find(entry => entry.slot.id === wanted) || null;
+}
+
+function hasFragile(slot){
+  return slot.units.some(unit => unit.fragile);
+}
+
+function warehouseStats(warehouse){
+  const slots = allSlots(warehouse);
+  const capacity = slots.reduce((t, e) => t + e.slot.maxVolume, 0);
+  const filled = slots.reduce((t, e) => t + usedVolume(e.slot), 0);
+  const empty = slots.filter(e => e.slot.units.length === 0).length;
+  return {
+    capacityUsed: capacity ? Math.round((filled / capacity) * 100) : 0,
+    usedLitres: Math.round(filled),
+    totalLitres: Math.round(capacity),
+    emptySlots: empty,
+    totalSlots: slots.length,
+    rackCount: warehouse.racks.length,
+    pending: warehouse.pending.length
+  };
+}
+
