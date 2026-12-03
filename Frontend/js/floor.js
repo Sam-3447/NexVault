@@ -449,3 +449,161 @@ function saveWarehouse(warehouse){
     }).catch(err => console.warn('[MongoDB Sync Note]', err.message));
   }catch(e){}
 }
+
+function addLog(warehouse, text){
+  warehouse.log.unshift({ text: text, at: Date.now() });
+  warehouse.log = warehouse.log.slice(0, 20);
+}
+
+/* =====================================================================
+   2. MEASUREMENTS
+   Dimensions are centimetres, volume is litres, weight is kilograms.
+   ===================================================================== */
+
+function volumeOf(l, w, h){
+  return (l * w * h) / 1000;          // cm³ -> litres
+}
+
+function usedVolume(slot){
+  return slot.units.reduce((total, unit) => total + unit.volume, 0);
+}
+
+function usedWeight(slot){
+  return slot.units.reduce((total, unit) => total + unit.weight, 0);
+}
+
+function freeVolume(slot){
+  return (slot.maxVolume || 900) - usedVolume(slot);
+}
+
+function slotFill(slot){
+  const max = slot.maxVolume || 900;
+  return max ? Math.round((usedVolume(slot) / max) * 100) : 0;
+}
+
+function rackFill(rack){
+  if(!rack || !rack.slots) return 0;
+  const capacity = rack.slots.reduce((total, slot) => total + (slot.maxVolume || 900), 0);
+  const filled = rack.slots.reduce((total, slot) => total + usedVolume(slot), 0);
+  return capacity ? Math.round((filled / capacity) * 100) : 0;
+}
+
+function allSlots(warehouse){
+  return warehouse.racks.flatMap(rack =>
+    rack.slots.map(slot => ({ slot: slot, rack: rack }))
+  );
+}
+
+function findSlotById(warehouse, slotId){
+  const wanted = String(slotId).trim().toUpperCase();
+  return allSlots(warehouse).find(entry => entry.slot.id === wanted) || null;
+}
+
+function hasFragile(slot){
+  return slot.units.some(unit => unit.fragile);
+}
+
+function warehouseStats(warehouse){
+  const slots = allSlots(warehouse);
+  const capacity = slots.reduce((t, e) => t + e.slot.maxVolume, 0);
+  const filled = slots.reduce((t, e) => t + usedVolume(e.slot), 0);
+  const empty = slots.filter(e => e.slot.units.length === 0).length;
+  return {
+    capacityUsed: capacity ? Math.round((filled / capacity) * 100) : 0,
+    usedLitres: Math.round(filled),
+    totalLitres: Math.round(capacity),
+    emptySlots: empty,
+    totalSlots: slots.length,
+    rackCount: warehouse.racks.length,
+    pending: warehouse.pending.length
+  };
+}
+
+/* =====================================================================
+   3. THE ALGORITHM
+   First-fit-decreasing, with two additions on top of the base heuristic:
+     - slots are ranked by travel distance against item velocity
+     - a slot is only a candidate if it passes the safety checks
+   ===================================================================== */
+
+/* Turn one stock entry into individual units. Bin packing works on
+   units, not on a quantity field. */
+function expandToUnits(warehouse, entry){
+  const units = [];
+  const volume = volumeOf(entry.l, entry.w, entry.h);
+  for(let i = 0; i < entry.qty; i++){
+    units.push({
+      ref: makeRef(),
+      sku: entry.sku,
+      name: entry.name,
+      l: entry.l, w: entry.w, h: entry.h,
+      volume: Number(volume.toFixed(2)),
+      weight: entry.weight,
+      velocity: entry.velocity,
+      fragile: entry.fragile,
+      addedAt: Date.now()
+    });
+  }
+  return units;
+}
+
+function makeRef(){
+  return 'U' + Math.random().toString(36).slice(2, 8).toUpperCase();
+}
+
+/* ---------------------------------------------------------------
+   SAFETY CHECKS
+   Every reason a slot can refuse a unit lives here, so the UI can
+   explain a refusal instead of just failing.
+   --------------------------------------------------------------- */
+function slotAccepts(slot, unit){
+  if(unit.volume > slot.maxVolume){
+    return { ok:false, reason:'Unit is larger than the slot' };
+  }
+  if(usedVolume(slot) + unit.volume > slot.maxVolume){
+    return { ok:false, reason:'Not enough space left' };
+  }
+  if(usedWeight(slot) + unit.weight > slot.maxWeight){
+    return { ok:false, reason:'Would exceed the slot weight limit' };
+  }
+  // Nothing is ever stacked on top of something fragile.
+  if(hasFragile(slot)){
+    return { ok:false, reason:'Slot holds a fragile unit' };
+  }
+  // A fragile unit gets a slot to itself.
+  if(unit.fragile && slot.units.length > 0){
+    return { ok:false, reason:'Fragile unit needs an empty slot' };
+  }
+  return { ok:true };
+}
+
+/* ---------------------------------------------------------------
+   SLOT RANKING
+   Fast movers are pulled many times a day, so they belong near the
+   dock. Slow movers are pulled rarely, so they go deep and leave the
+   short walk free. Where two slots rank equally, the tighter fit wins,
+   which is what keeps wasted space down.
+   --------------------------------------------------------------- */
+function rankSlots(candidates, unit){
+  const distances = candidates.map(entry => entry.rack.distanceFromDock);
+  const middle = (Math.min(...distances) + Math.max(...distances)) / 2;
+
+  return candidates.slice().sort((a, b) => {
+    const da = a.rack.distanceFromDock;
+    const db = b.rack.distanceFromDock;
+
+    if(unit.velocity === 'fast' && da !== db){
+      return da - db;                       // nearest dock first
+    }
+    if(unit.velocity === 'slow' && da !== db){
+      return db - da;                       // deepest first
+    }
+    if(unit.velocity === 'medium'){
+      const offsetA = Math.abs(da - middle);
+      const offsetB = Math.abs(db - middle);
+      if(offsetA !== offsetB) return offsetA - offsetB;
+    }
+    // Tie-break: least space left over after the unit goes in.
+    return (freeVolume(a.slot) - unit.volume) - (freeVolume(b.slot) - unit.volume);
+  });
+}
