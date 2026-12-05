@@ -1057,3 +1057,152 @@ function approveWarehouseRequest(ref){
 
   return { request: request, site: site };
 }
+
+function rejectWarehouseRequest(ref, reason){
+  const list = loadRequests();
+  const request = list.find(entry => entry.ref === ref);
+  if(!request || request.status !== 'pending') return null;
+  request.status = 'rejected';
+  request.decidedAt = Date.now();
+  request.reason = reason || '';
+  saveRequests(list);
+  return request;
+}
+
+/* ---------------------------------------------------------------
+   DELETE REQUESTS
+   A company admin cannot remove a warehouse on their own either —
+   they file a removal request, the platform admin decides. Approval
+   drops the site from the directory and its slot map for good.
+   --------------------------------------------------------------- */
+
+function submitDeleteRequest(details){
+  const list = loadRequests();
+  const request = {
+    ref: makeRequestRef(),
+    type: 'delete',
+    company: details.company,
+    warehouseId: details.warehouseId,
+    city: details.city,
+    note: details.note || '',
+    status: 'pending',
+    submittedAt: Date.now(),
+    decidedAt: null
+  };
+  list.unshift(request);
+  saveRequests(list);
+  return request;
+}
+
+function approveDeleteRequest(ref){
+  const list = loadRequests();
+  const request = list.find(entry => entry.ref === ref && entry.type === 'delete');
+  if(!request || request.status !== 'pending') return null;
+
+  const removed = loadRemovedSites();
+  if(!removed.includes(request.warehouseId)) removed.push(request.warehouseId);
+  saveRemovedSites(removed);
+
+  WAREHOUSE_DIRECTORY = WAREHOUSE_DIRECTORY.filter(entry => entry.id !== request.warehouseId);
+  saveApprovedSites(loadApprovedSites().filter(site => site.id !== request.warehouseId));
+
+  try{
+    localStorage.removeItem(FLOOR_KEYS.warehousePrefix + request.warehouseId);
+  }catch(err){
+    console.warn('Could not clear removed warehouse slot map:', err);
+  }
+
+  request.status = 'approved';
+  request.decidedAt = Date.now();
+  saveRequests(list);
+  return request;
+}
+
+function rejectDeleteRequest(ref){
+  return decideRequest(ref, 'rejected');
+}
+
+function deleteWarehouseRequest(ref){
+  try{
+    const raw = localStorage.getItem(FLOOR_KEYS.requests);
+    let fullList = raw ? JSON.parse(raw) : [];
+    if(!Array.isArray(fullList)) fullList = [];
+    const prevLen = fullList.length;
+    const next = fullList.filter(entry => entry.ref !== ref);
+    if(next.length !== prevLen){
+      saveRequests(next);
+      return true;
+    }
+    return false;
+  }catch(err){
+    console.warn('Could not delete warehouse request:', err);
+    return false;
+  }
+}
+
+/* ---------------------------------------------------------------
+   COMPANY ACCOUNTS
+   Sign-up writes companies here as pending. The platform admin is
+   the one who lets them in.
+   --------------------------------------------------------------- */
+
+window._NEXVAULT_COMPANIES_CACHE = [];
+
+function loadCompanyAccounts(){
+  return window._NEXVAULT_COMPANIES_CACHE || [];
+}
+
+function saveCompanyAccounts(list){
+  window._NEXVAULT_COMPANIES_CACHE = Array.isArray(list) ? list : [];
+  try {
+    localStorage.removeItem('nexvault-companies');
+  } catch(e){}
+}
+
+function decideCompany(email, decision){
+  const list = loadCompanyAccounts();
+  const found = list.find(entry => (entry.email || '').toLowerCase() === (email || '').toLowerCase());
+  if(!found) return null;
+  found.status = decision;
+  found.decidedAt = Date.now();
+  return found;
+}
+
+function deleteCompanyAccount(identifier){
+  const idStr = String(identifier || '').toLowerCase();
+  const list = loadCompanyAccounts();
+  const index = list.findIndex(entry =>
+    (entry.id && String(entry.id).toLowerCase() === idStr) ||
+    (entry.email && entry.email.toLowerCase() === idStr)
+  );
+  if(index === -1) return null;
+  const removed = list.splice(index, 1)[0];
+  saveCompanyAccounts(list);
+  return removed;
+}
+
+/* =====================================================================
+   7. RENDER
+   ===================================================================== */
+
+let WAREHOUSE = null;
+let activeFilter = 'all';
+let searchTerm = '';
+let activePane = 'floor';
+let LAST_REPORT = null;     // the last allocation or reallocation run
+let LAST_PLACED_SLOTS = []; // slot IDs that received stock in the last allocation
+
+function renderAll(){
+  renderHeader();
+  renderStats();
+  renderRacks();
+  renderZones();
+  renderMiniViz();
+  renderSuggestions();
+  renderPending();
+  renderActivity();
+  renderAllocationReport();
+  if(activePane === 'threed'){
+    render3D();
+  }
+}
