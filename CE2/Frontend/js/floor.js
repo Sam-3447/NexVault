@@ -828,3 +828,90 @@ function runReallocation(warehouse){
   return result.placed;
 }
 
+/* =====================================================================
+   5. SUGGESTIONS
+   Everything the optimizer flags is derived from the current map.
+   ===================================================================== */
+
+function buildSuggestions(warehouse){
+  const list = [];
+
+  // Racks running out of room. The replacement rack is the closest one
+  // with real space, not simply the emptiest — a suggestion that sends
+  // fast-pick overflow to the far end of the building is a bad one.
+  warehouse.racks.forEach(rack => {
+    const fill = rackFill(rack);
+    if(fill >= 90){
+      const roomier = warehouse.racks
+        .filter(other => other.id !== rack.id && rackFill(other) < 60)
+        .sort((a, b) =>
+          (a.distanceFromDock - b.distanceFromDock) || (rackFill(a) - rackFill(b))
+        )[0];
+
+      list.push({
+        severity: 'high',
+        type: 'Rack pressure',
+        title: roomier
+          ? `${rack.name} at ${fill}% — send new putaway to ${roomier.name}`
+          : `${rack.name} at ${fill}% — no rack has spare room`
+      });
+    }
+  });
+
+  // Slots nearly full, grouped per rack so one tight rack is one flag
+  // rather than eight identical ones.
+  warehouse.racks.forEach(rack => {
+    const tight = rack.slots.filter(slot => slotFill(slot) >= 92);
+    if(tight.length && rackFill(rack) < 90){
+      list.push({
+        severity: 'medium',
+        type: 'Overfill',
+        title: tight.length === 1
+          ? `${tight[0].id} at ${slotFill(tight[0])}% — ${Math.round(freeVolume(tight[0]))} L left`
+          : `${tight.length} slots in ${rack.name} are over 92% full`
+      });
+    }
+  });
+
+  // Units that never found a home
+  if(warehouse.pending.length){
+    const grouped = {};
+    warehouse.pending.forEach(unit => {
+      grouped[unit.sku] = (grouped[unit.sku] || 0) + 1;
+    });
+    Object.keys(grouped).forEach(sku => {
+      list.push({
+        severity: 'high',
+        type: 'Waiting',
+        title: `${grouped[sku]} × ${sku} waiting — free a slot to place them`
+      });
+    });
+  }
+
+  // Fast movers sitting deep in the building while a near slot is open
+  const nearOpen = allSlots(warehouse)
+    .filter(entry => entry.rack.distanceFromDock <= 2 && freeVolume(entry.slot) > 0);
+
+  warehouse.racks
+    .filter(rack => rack.distanceFromDock >= 4)
+    .forEach(rack => {
+      rack.slots.forEach(slot => {
+        slot.units
+          .filter(unit => unit.velocity === 'fast')
+          .slice(0, 1)
+          .forEach(unit => {
+            const better = nearOpen.find(entry => slotAccepts(entry.slot, unit).ok);
+            if(better){
+              list.push({
+                severity: 'medium',
+                type: 'Travel time',
+                title: `${unit.sku} is a fast mover in ${rack.name} — ${better.slot.id} is closer to the dock`
+              });
+            }
+          });
+      });
+    });
+
+  return list;
+}
+
