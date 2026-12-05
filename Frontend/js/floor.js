@@ -756,3 +756,161 @@ function addStock(warehouse, entry){
   saveWarehouse(warehouse);
   return result;
 }
+
+/* Removing stock frees capacity, which is exactly when the pending
+   queue is worth retrying. That retry is the reallocation step. */
+function removeStock(warehouse, slotId, sku, quantity){
+  const target = findSlotById(warehouse, slotId);
+  if(!target){
+    return { ok:false, message:`No slot called ${slotId} on this floor.` };
+  }
+
+  const wanted = String(sku).trim().toUpperCase();
+  const matching = target.slot.units.filter(unit => unit.sku.toUpperCase() === wanted);
+  if(matching.length === 0){
+    return { ok:false, message:`${slotId} is not holding ${sku}.` };
+  }
+
+  const count = Math.min(quantity, matching.length);
+  const removing = matching.slice(0, count);
+  const removingRefs = removing.map(unit => unit.ref);
+  const freedVolume = removing.reduce((total, unit) => total + unit.volume, 0);
+  const freedWeight = removing.reduce((total, unit) => total + unit.weight, 0);
+
+  target.slot.units = target.slot.units.filter(unit => !removingRefs.includes(unit.ref));
+  addLog(warehouse, `Removed ${count} × ${wanted} from ${target.slot.id}.`);
+
+  // Persist stock removal to MongoDB Atlas
+  try{
+    const removeUrl = typeof getApiUrl === 'function' ? getApiUrl('/api/warehouse/remove') : '/api/warehouse/remove';
+    fetch(removeUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        warehouseId: warehouse.id,
+        slotId: target.slot.id,
+        sku: wanted,
+        quantity: count
+      })
+    }).catch(() => {});
+  }catch(e){}
+
+  const moved = runReallocation(warehouse);
+  saveWarehouse(warehouse);
+
+  return {
+    ok: true,
+    removed: count,
+    sku: wanted,
+    slotId: target.slot.id,
+    rack: target.rack.name,
+    freedVolume: Math.round(freedVolume),
+    freedWeight: Math.round(freedWeight),
+    slotFillNow: slotFill(target.slot),
+    reallocated: moved.length,          // still a number for older callers
+    reallocatedDetail: moved
+  };
+}
+
+/* Retry everything waiting in the pending queue now that space
+   has opened up. Returns the units it managed to place, so the
+   reallocation can be shown rather than just counted. */
+function runReallocation(warehouse){
+  if(warehouse.pending.length === 0) return [];
+
+  const waiting = warehouse.pending.slice();
+  warehouse.pending = [];
+  const result = allocateBatch(warehouse, waiting, { silent:true });
+
+  if(result.placed.length){
+    addLog(warehouse, `Reallocation placed ${result.placed.length} waiting unit${result.placed.length > 1 ? 's' : ''}.`);
+  }
+  return result.placed;
+}
+
+/* =====================================================================
+   5. SUGGESTIONS
+   Everything the optimizer flags is derived from the current map.
+   ===================================================================== */
+
+function buildSuggestions(warehouse){
+  const list = [];
+
+  // Racks running out of room. The replacement rack is the closest one
+  // with real space, not simply the emptiest — a suggestion that sends
+  // fast-pick overflow to the far end of the building is a bad one.
+  warehouse.racks.forEach(rack => {
+    const fill = rackFill(rack);
+    if(fill >= 90){
+      const roomier = warehouse.racks
+        .filter(other => other.id !== rack.id && rackFill(other) < 60)
+        .sort((a, b) =>
+          (a.distanceFromDock - b.distanceFromDock) || (rackFill(a) - rackFill(b))
+        )[0];
+
+      list.push({
+        severity: 'high',
+        type: 'Rack pressure',
+        title: roomier
+          ? `${rack.name} at ${fill}% — send new putaway to ${roomier.name}`
+          : `${rack.name} at ${fill}% — no rack has spare room`
+      });
+    }
+  });
+
+  // Slots nearly full, grouped per rack so one tight rack is one flag
+  // rather than eight identical ones.
+  warehouse.racks.forEach(rack => {
+    const tight = rack.slots.filter(slot => slotFill(slot) >= 92);
+    if(tight.length && rackFill(rack) < 90){
+      list.push({
+        severity: 'medium',
+        type: 'Overfill',
+        title: tight.length === 1
+          ? `${tight[0].id} at ${slotFill(tight[0])}% — ${Math.round(freeVolume(tight[0]))} L left`
+          : `${tight.length} slots in ${rack.name} are over 92% full`
+      });
+    }
+  });
+
+  // Units that never found a home
+  if(warehouse.pending.length){
+    const grouped = {};
+    warehouse.pending.forEach(unit => {
+      grouped[unit.sku] = (grouped[unit.sku] || 0) + 1;
+    });
+    Object.keys(grouped).forEach(sku => {
+      list.push({
+        severity: 'high',
+        type: 'Waiting',
+        title: `${grouped[sku]} × ${sku} waiting — free a slot to place them`
+      });
+    });
+  }
+
+  // Fast movers sitting deep in the building while a near slot is open
+  const nearOpen = allSlots(warehouse)
+    .filter(entry => entry.rack.distanceFromDock <= 2 && freeVolume(entry.slot) > 0);
+
+  warehouse.racks
+    .filter(rack => rack.distanceFromDock >= 4)
+    .forEach(rack => {
+      rack.slots.forEach(slot => {
+        slot.units
+          .filter(unit => unit.velocity === 'fast')
+          .slice(0, 1)
+          .forEach(unit => {
+            const better = nearOpen.find(entry => slotAccepts(entry.slot, unit).ok);
+            if(better){
+              list.push({
+                severity: 'medium',
+                type: 'Travel time',
+                title: `${unit.sku} is a fast mover in ${rack.name} — ${better.slot.id} is closer to the dock`
+              });
+            }
+          });
+      });
+    });
+
+  return list;
+}
