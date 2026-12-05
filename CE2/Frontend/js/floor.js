@@ -915,3 +915,269 @@ function buildSuggestions(warehouse){
   return list;
 }
 
+/* =====================================================================
+   6. WAREHOUSE REQUESTS
+   A company admin cannot open a warehouse on their own. They file a
+   request, the platform admin approves or rejects it. Both sides read
+   this one list, which is why it lives in the shared engine file.
+   ===================================================================== */
+
+function loadRequests(){
+  try{
+    const raw = localStorage.getItem(FLOOR_KEYS.requests);
+    if(raw) {
+      const list = JSON.parse(raw);
+      if(Array.isArray(list)){
+        const companies = typeof loadCompanyAccounts === 'function' ? loadCompanyAccounts() : [];
+        if(companies.length){
+          const validCompanies = new Set(companies.map(c => c.name));
+          validCompanies.add('Harbor & Bell Logistics');
+          validCompanies.add('Demo company');
+          return list.filter(r => validCompanies.has(r.company));
+        }
+        return list;
+      }
+    }
+  }catch(err){
+    console.warn('Could not read warehouse requests:', err);
+  }
+  return [];
+}
+
+function saveRequests(list){
+  try{
+    localStorage.setItem(FLOOR_KEYS.requests, JSON.stringify(list));
+  }catch(err){
+    console.warn('Could not save warehouse requests:', err);
+  }
+}
+
+function makeRequestRef(){
+  const year = new Date().getFullYear();
+  const random = Math.floor(1000 + Math.random() * 9000);
+  return `REQ-${year}-${random}`;
+}
+
+/* Filed by the company admin. Status starts as pending — nothing
+   about the warehouse exists until the platform admin approves it. */
+function submitWarehouseRequest(details){
+  const list = loadRequests();
+  const request = {
+    ref: makeRequestRef(),
+    type: 'open',
+    company: details.company,
+    city: details.city,
+    address: details.address,
+    proposedSlots: details.proposedSlots,
+    contact: details.contact,
+    note: details.note || '',
+    status: 'pending',
+    submittedAt: Date.now(),
+    decidedAt: null
+  };
+  list.unshift(request);
+  saveRequests(list);
+  return request;
+}
+
+function requestsForCompany(company){
+  if(!company) return [];
+  const norm = company.trim().toLowerCase();
+  return loadRequests().filter(entry => entry.company && entry.company.trim().toLowerCase() === norm);
+}
+
+/* Used by the platform admin page. */
+function decideRequest(ref, decision){
+  const list = loadRequests();
+  const found = list.find(entry => entry.ref === ref);
+  if(!found) return null;
+  found.status = decision;             // 'approved' or 'rejected'
+  found.decidedAt = Date.now();
+  saveRequests(list);
+  return found;
+}
+
+/* ---------------------------------------------------------------
+   APPROVING A REQUEST BUILDS A REAL WAREHOUSE
+   Approval is not just a status change. It creates a slot map for
+   the new site, gives it a passcode, and adds it to the directory —
+   which is why the company sees a new warehouse card and the
+   supervisors see a new site to unlock.
+   --------------------------------------------------------------- */
+
+function makeSiteId(city){
+  const base = 'WH-' + (city || 'FAC').replace(/[^a-z]/gi,'').slice(0,3).toUpperCase();
+  let candidate = base;
+  let counter = 2;
+  const approved = typeof loadApprovedSites === 'function' ? loadApprovedSites() : [];
+  const allIds = new Set([...WAREHOUSE_DIRECTORY.map(e => e.id), ...approved.map(e => e.id)]);
+  while(allIds.has(candidate)){
+    candidate = base + counter;
+    counter++;
+  }
+  return candidate;
+}
+
+function makePasscode(){
+  return String(Math.floor(1000 + Math.random() * 9000));
+}
+
+function approveWarehouseRequest(ref){
+  const list = loadRequests();
+  const request = list.find(entry => entry.ref === ref);
+  if(!request) return null;
+  if(request.status !== 'pending') return null;
+
+  const site = {
+    id: makeSiteId(request.city),
+    city: request.city,
+    name: request.city + ' — ' + request.address.split(',')[0],
+    address: request.address,
+    passcode: makePasscode(),
+    note: 'Opened from request ' + request.ref,
+    company: request.company,
+    openedAt: Date.now(),
+    rackPlan: buildRackPlan(request.proposedSlots)
+  };
+
+  // store it, then make it visible to this page straight away
+  const approved = loadApprovedSites();
+  approved.push(site);
+  saveApprovedSites(approved);
+  mergeApprovedSites();
+
+  // a brand new warehouse starts empty — no opening stock
+  loadWarehouse(site.id);
+
+  request.status = 'approved';
+  request.decidedAt = Date.now();
+  request.warehouseId = site.id;
+  request.passcode = site.passcode;
+  saveRequests(list);
+
+  return { request: request, site: site };
+}
+
+function rejectWarehouseRequest(ref, reason){
+  const list = loadRequests();
+  const request = list.find(entry => entry.ref === ref);
+  if(!request || request.status !== 'pending') return null;
+  request.status = 'rejected';
+  request.decidedAt = Date.now();
+  request.reason = reason || '';
+  saveRequests(list);
+  return request;
+}
+
+/* ---------------------------------------------------------------
+   DELETE REQUESTS
+   A company admin cannot remove a warehouse on their own either —
+   they file a removal request, the platform admin decides. Approval
+   drops the site from the directory and its slot map for good.
+   --------------------------------------------------------------- */
+
+function submitDeleteRequest(details){
+  const list = loadRequests();
+  const request = {
+    ref: makeRequestRef(),
+    type: 'delete',
+    company: details.company,
+    warehouseId: details.warehouseId,
+    city: details.city,
+    note: details.note || '',
+    status: 'pending',
+    submittedAt: Date.now(),
+    decidedAt: null
+  };
+  list.unshift(request);
+  saveRequests(list);
+  return request;
+}
+
+function approveDeleteRequest(ref){
+  const list = loadRequests();
+  const request = list.find(entry => entry.ref === ref && entry.type === 'delete');
+  if(!request || request.status !== 'pending') return null;
+
+  const removed = loadRemovedSites();
+  if(!removed.includes(request.warehouseId)) removed.push(request.warehouseId);
+  saveRemovedSites(removed);
+
+  WAREHOUSE_DIRECTORY = WAREHOUSE_DIRECTORY.filter(entry => entry.id !== request.warehouseId);
+  saveApprovedSites(loadApprovedSites().filter(site => site.id !== request.warehouseId));
+
+  try{
+    localStorage.removeItem(FLOOR_KEYS.warehousePrefix + request.warehouseId);
+  }catch(err){
+    console.warn('Could not clear removed warehouse slot map:', err);
+  }
+
+  request.status = 'approved';
+  request.decidedAt = Date.now();
+  saveRequests(list);
+  return request;
+}
+
+function rejectDeleteRequest(ref){
+  return decideRequest(ref, 'rejected');
+}
+
+function deleteWarehouseRequest(ref){
+  try{
+    const raw = localStorage.getItem(FLOOR_KEYS.requests);
+    let fullList = raw ? JSON.parse(raw) : [];
+    if(!Array.isArray(fullList)) fullList = [];
+    const prevLen = fullList.length;
+    const next = fullList.filter(entry => entry.ref !== ref);
+    if(next.length !== prevLen){
+      saveRequests(next);
+      return true;
+    }
+    return false;
+  }catch(err){
+    console.warn('Could not delete warehouse request:', err);
+    return false;
+  }
+}
+
+/* ---------------------------------------------------------------
+   COMPANY ACCOUNTS
+   Sign-up writes companies here as pending. The platform admin is
+   the one who lets them in.
+   --------------------------------------------------------------- */
+
+window._NEXVAULT_COMPANIES_CACHE = [];
+
+function loadCompanyAccounts(){
+  return window._NEXVAULT_COMPANIES_CACHE || [];
+}
+
+function saveCompanyAccounts(list){
+  window._NEXVAULT_COMPANIES_CACHE = Array.isArray(list) ? list : [];
+  try {
+    localStorage.removeItem('nexvault-companies');
+  } catch(e){}
+}
+
+function decideCompany(email, decision){
+  const list = loadCompanyAccounts();
+  const found = list.find(entry => (entry.email || '').toLowerCase() === (email || '').toLowerCase());
+  if(!found) return null;
+  found.status = decision;
+  found.decidedAt = Date.now();
+  return found;
+}
+
+function deleteCompanyAccount(identifier){
+  const idStr = String(identifier || '').toLowerCase();
+  const list = loadCompanyAccounts();
+  const index = list.findIndex(entry =>
+    (entry.id && String(entry.id).toLowerCase() === idStr) ||
+    (entry.email && entry.email.toLowerCase() === idStr)
+  );
+  if(index === -1) return null;
+  const removed = list.splice(index, 1)[0];
+  saveCompanyAccounts(list);
+  return removed;
+}
+
