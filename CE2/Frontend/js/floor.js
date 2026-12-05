@@ -1181,3 +1181,194 @@ function deleteCompanyAccount(identifier){
   return removed;
 }
 
+/* =====================================================================
+   7. RENDER
+   ===================================================================== */
+
+let WAREHOUSE = null;
+let activeFilter = 'all';
+let searchTerm = '';
+let activePane = 'floor';
+let LAST_REPORT = null;     // the last allocation or reallocation run
+let LAST_PLACED_SLOTS = []; // slot IDs that received stock in the last allocation
+
+function renderAll(){
+  renderHeader();
+  renderStats();
+  renderRacks();
+  renderZones();
+  renderMiniViz();
+  renderSuggestions();
+  renderPending();
+  renderActivity();
+  renderAllocationReport();
+  if(activePane === 'threed'){
+    render3D();
+  }
+}
+
+function renderHeader(){
+  const info = warehouseInfo(WAREHOUSE.id);
+  const slots = allSlots(WAREHOUSE).length;
+  setText('whName', WAREHOUSE.name);
+  setText('whMeta', `${WAREHOUSE.id} · ${WAREHOUSE.racks.length} RACKS · ${slots} SLOTS`);
+  setText('floorTitleMeta',
+    `Rack-by-rack occupancy for ${info ? info.city : WAREHOUSE.id}, recalculated on every change.`);
+}
+
+function renderStats(){
+  const stats = warehouseStats(WAREHOUSE);
+  const suggestions = buildSuggestions(WAREHOUSE);
+
+  setText('statCapacity', stats.capacityUsed + '%');
+  setText('statCapacitySub', `${stats.usedLitres} / ${stats.totalLitres} L`);
+  setText('statFree', stats.emptySlots);
+  setText('statFreeSub', `of ${stats.totalSlots} slots across ${stats.rackCount} racks`);
+  setText('statPending', stats.pending);
+  setText('statPendingSub', stats.pending ? 'waiting for space' : 'everything is placed');
+  setText('statAlerts', suggestions.length);
+
+  const high = suggestions.filter(s => s.severity === 'high').length;
+  setText('statAlertsSub', suggestions.length
+    ? `${high} need attention now`
+    : 'nothing flagged');
+
+  const alertCard = document.getElementById('statAlertsCard');
+  if(alertCard) alertCard.classList.toggle('alert', suggestions.length > 0);
+
+  // badge on the OPTIMIZER nav item
+  const badge = document.getElementById('navFlagCount');
+  if(badge){
+    badge.textContent = suggestions.length;
+    badge.hidden = suggestions.length === 0;
+  }
+  const waitBadge = document.getElementById('navPendingCount');
+  if(waitBadge){
+    waitBadge.textContent = stats.pending;
+    waitBadge.hidden = stats.pending === 0;
+  }
+}
+
+function fillClass(percent){
+  if(percent >= 85) return 'high';
+  if(percent >= 40) return 'mid';
+  return 'low';
+}
+
+function renderRacks(){
+  const host = document.getElementById('racks');
+  if(!host) return;
+
+  let racks = WAREHOUSE.racks.slice();
+
+  if(activeFilter === 'near-full'){
+    racks = racks.filter(rack => rackFill(rack) >= 85 || rack.slots.some(slot => slotFill(slot) >= 85));
+  }else if(activeFilter === 'has-space'){
+    racks = racks.filter(rack => rackFill(rack) < 40 || rack.slots.some(slot => slotFill(slot) < 40));
+  }
+
+  if(searchTerm){
+    racks = racks.filter(rack =>
+      rack.name.toLowerCase().includes(searchTerm) ||
+      rack.zone.toLowerCase().includes(searchTerm) ||
+      rack.slots.some(slot =>
+        slot.id.toLowerCase().includes(searchTerm) ||
+        slot.units.some(unit =>
+          (unit.sku || '').toLowerCase().includes(searchTerm) ||
+          (unit.name || '').toLowerCase().includes(searchTerm)
+        )
+      )
+    );
+  }
+
+  if(racks.length === 0){
+    host.innerHTML = `<div class="empty">No rack matches this view. Clear the filter or search to see the whole floor.</div>`;
+    return;
+  }
+
+  host.innerHTML = racks.map(rack => {
+    const rackId = rack.id || (rack.slots && rack.slots[0] ? rack.slots[0].id.split('-')[0] : 'A');
+    const rackName = rack.name || ('Rack ' + rackId);
+    const rackZone = rack.zone || 'General store';
+    const fill = isNaN(rackFill(rack)) ? 0 : rackFill(rack);
+    const open = rack.slots.filter(slot => slot.units.length === 0).length;
+
+    let visibleSlots = rack.slots;
+    if(activeFilter === 'near-full'){
+      visibleSlots = rack.slots.filter(slot => slotFill(slot) >= 85);
+    }else if(activeFilter === 'has-space'){
+      visibleSlots = rack.slots.filter(slot => slotFill(slot) < 40);
+    }
+
+    if(searchTerm){
+      visibleSlots = visibleSlots.filter(slot =>
+        rack.name.toLowerCase().includes(searchTerm) ||
+        rack.zone.toLowerCase().includes(searchTerm) ||
+        slot.id.toLowerCase().includes(searchTerm) ||
+        slot.units.some(unit =>
+          (unit.sku || '').toLowerCase().includes(searchTerm) ||
+          (unit.name || '').toLowerCase().includes(searchTerm)
+        )
+      );
+    }
+
+    return `
+      <div class="rack">
+        <div class="rack-head">
+          <span class="tagpill">${rackId}</span>
+          <div>
+            <h3>${rackName}</h3>
+            <div class="desc">${rackZone} · ${visibleSlots.length} of ${rack.slots.length} slots · ${open} empty · ${dockLabel(rack.distanceFromDock || 1)}</div>
+          </div>
+          <div class="bar-wrap">
+            <div class="bar"><i class="${fillClass(fill)}" style="width:${fill}%"></i></div>
+            <span class="pct">${fill}%</span>
+          </div>
+        </div>
+        <div class="slots">
+          ${visibleSlots.map(slot => renderSlotRow(slot)).join('')}
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function dockLabel(distance){
+  if(distance <= 1) return 'at the dock';
+  if(distance <= 2) return 'near the dock';
+  if(distance <= 3) return 'mid floor';
+  return 'deep floor';
+}
+
+function renderSlotRow(slot){
+  const fill = isNaN(slotFill(slot)) ? 0 : slotFill(slot);
+  const maxWeight = slot.maxWeight || 450;
+  const isRecentlyPlaced = LAST_PLACED_SLOTS.includes(slot.id);
+  const groups = {};
+
+  slot.units.forEach(unit => {
+    if(!groups[unit.sku]){
+      groups[unit.sku] = { count:0, name:unit.name, fragile:unit.fragile, velocity:unit.velocity };
+    }
+    groups[unit.sku].count++;
+  });
+
+  const keys = Object.keys(groups);
+  const contents = keys.length
+    ? keys.map(sku => {
+        const group = groups[sku];
+        const isTargetSku = LAST_REPORT && LAST_REPORT.sku === sku;
+        return `${sku} × ${group.count}${group.fragile ? ' <b class="flag">FRAGILE</b>' : ''}${isTargetSku && isRecentlyPlaced ? ' <b style="color:#10b981; font-weight:700; font-size:9px; background:#dcfce7; padding:1px 5px; border-radius:3px; margin-left:3px;">+ADDED</b>' : ''}`;
+      }).join(' · ')
+    : '<span class="muted-text">Empty · ready for putaway</span>';
+
+  return `
+    <div class="slot ${isRecentlyPlaced ? 'just-updated' : ''}" data-slot-id="${slot.id}">
+      <span class="id">${slot.id}</span>
+      <span class="desc">${contents}</span>
+      <span class="kg">${Math.round(usedWeight(slot))}/${maxWeight} kg</span>
+      <div class="sbar"><i class="${fillClass(fill)}" style="width:${fill}%"></i></div>
+      <span class="pct-sm">${fill}%</span>
+    </div>`;
+}
+
+/* Zone-level view — the macro read on top of the per-slot detail. */
