@@ -1370,3 +1370,132 @@ function renderSlotRow(slot){
       <span class="pct-sm">${fill}%</span>
     </div>`;
 }
+
+/* Zone-level view — the macro read on top of the per-slot detail. */
+function renderZones(){
+  const host = document.getElementById('zones');
+  if(!host) return;
+
+  const rows = WAREHOUSE.racks
+    .slice()
+    .sort((a, b) => a.distanceFromDock - b.distanceFromDock)
+    .map(rack => {
+      const fill = rackFill(rack);
+      const open = rack.slots.filter(slot => slot.units.length === 0).length;
+      const capacity = rack.slots.reduce((total, slot) => total + slot.maxVolume, 0);
+      const used = rack.slots.reduce((total, slot) => total + usedVolume(slot), 0);
+      return `
+        <div class="zone-row">
+          <div>
+            <span class="zone-name">${rack.zone}</span>
+            <span class="zone-meta">${rack.name} · ${dockLabel(rack.distanceFromDock)} · ${open} of ${rack.slots.length} slots empty · ${Math.round(used)} / ${Math.round(capacity)} L</span>
+          </div>
+          <div class="zone-bar"><i class="${fillClass(fill)}" style="width:${fill}%"></i></div>
+          <span class="zone-pct">${fill}%</span>
+        </div>`;
+    }).join('');
+
+  host.innerHTML = rows;
+}
+
+/* The small preview inside the 3D panel — same rack fills as
+   everywhere else, ordered by distance from the dock. */
+function renderMiniViz(){
+  const host = document.getElementById('miniViz');
+  if(!host) return;
+
+  host.innerHTML = WAREHOUSE.racks
+    .slice()
+    .sort((a, b) => a.distanceFromDock - b.distanceFromDock)
+    .map(rack => {
+      const fill = rackFill(rack);
+      const colour = fill >= 85 ? 'var(--red)' : fill >= 40 ? 'var(--mid)' : 'var(--redlt)';
+      return `<span title="${rack.name} — ${fill}%" style="height:100%">
+                <i style="height:${fill}%;background:${colour}"></i>
+              </span>`;
+    }).join('');
+}
+
+/* The optimizer pane. Every flag buildSuggestions() produces is
+   shown here, worst first — nothing is trimmed off. */
+function renderSuggestions(){
+  const host = document.getElementById('suggestions');
+  const count = document.getElementById('suggestionCount');
+  if(!host) return;
+
+  const list = buildSuggestions(WAREHOUSE);
+  if(count) count.textContent = list.length;
+
+  const highCount = list.filter(item => item.severity === 'high').length;
+  setText('suggestionBreakdown', list.length
+    ? `${highCount} need attention now · ${list.length - highCount} worth watching`
+    : 'Every unit is placed and no rack is under pressure.');
+
+  if(list.length === 0){
+    host.innerHTML = `
+      <div class="opt-clear">
+        <b>Nothing to flag</b>
+        <span>All four checks came back clean. Every unit is in a slot, no rack is over 90%, no slot is over 92%, and no fast mover is sitting deep in the building.</span>
+      </div>`;
+    return;
+  }
+
+  const order = { high:0, medium:1, low:2 };
+  host.innerHTML = list
+    .slice()
+    .sort((a, b) => order[a.severity] - order[b.severity])
+    .map(item => `
+      <div class="opt-item ${item.severity}">
+        <span class="sev">${item.severity === 'high' ? 'ACT NOW' : 'WATCH'}</span>
+        <div class="opt-body">
+          <div class="t">${item.title}</div>
+          <div class="m">${item.type}</div>
+        </div>
+      </div>`).join('');
+}
+
+function renderPending(){
+  const host = document.getElementById('pendingList');
+  const wrap = document.getElementById('pendingPanel');
+  if(!host || !wrap) return;
+
+  if(WAREHOUSE.pending.length === 0){
+    wrap.hidden = true;
+    return;
+  }
+  wrap.hidden = false;
+
+  const grouped = {};
+  WAREHOUSE.pending.forEach(unit => {
+    if(!grouped[unit.sku]){
+      grouped[unit.sku] = { count:0, name:unit.name, volume:unit.volume };
+    }
+    grouped[unit.sku].count++;
+  });
+
+  host.innerHTML = Object.keys(grouped).map(sku => {
+    const group = grouped[sku];
+    return `
+      <div class="pending-row">
+        <span class="id">${sku}</span>
+        <span class="desc">${group.name} · ${group.volume} L each</span>
+        <span class="count">${group.count} waiting</span>
+      </div>`;
+  }).join('');
+}
+
+function renderActivity(){
+  const host = document.getElementById('activity');
+  if(!host) return;
+
+  if(WAREHOUSE.log.length === 0){
+    host.innerHTML = `<div class="log-row"><span class="muted-text">No activity yet.</span></div>`;
+    return;
+  }
+
+  host.innerHTML = WAREHOUSE.log.slice(0, 12).map(entry => `
+    <div class="log-row">
+      <span>${entry.text}</span>
+      <span class="ago">${timeAgo(entry.at)}</span>
+    </div>`).join('');
+}
