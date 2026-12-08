@@ -2243,3 +2243,172 @@ function validateEntry(entry){
   return null;
 }
 
+function initRemoveForm(){
+  const form = document.getElementById('removeForm');
+  if(!form) return;
+
+  form.addEventListener('submit', function(event){
+    event.preventDefault();
+
+    if(isCompanyAdminView()){
+      showResult('bad', 'Action Restricted', 'Stock picking and deallocation are restricted to floor supervisors.');
+      return;
+    }
+
+    const slotId = value('outSlot');
+    const sku = value('outSku');
+    const qty = Number(value('outQty'));
+
+    if(!slotId || !sku || !qty){
+      showResult('bad', 'Fill in the slot, SKU and quantity.', '');
+      return;
+    }
+
+    const result = removeStock(WAREHOUSE, slotId, sku, qty);
+
+    if(!result.ok){
+      renderAll();
+      showResult('bad', result.message, '');
+      return;
+    }
+
+    LAST_PLACED_SLOTS = [];
+
+    LAST_REPORT = {
+      kind: 'remove',
+      sku: result.sku,
+      removed: result.removed,
+      slotId: result.slotId,
+      rack: result.rack,
+      freedVolume: result.freedVolume,
+      freedWeight: result.freedWeight,
+      slotFillNow: result.slotFillNow,
+      reallocatedDetail: result.reallocatedDetail
+    };
+
+    renderAll();
+
+    const viewBtn = `<button type="button" class="btn" style="padding:3px 10px; font-size:11px; margin-left:8px; cursor:pointer;" onclick="goToFloorAndHighlight('${result.slotId}')">View on Floor →</button>`;
+
+    showResult('good',
+      `Removed ${result.removed} × ${result.sku} from ${result.slotId}`,
+      (result.reallocated
+        ? `Reallocation placed ${result.reallocated} waiting unit${result.reallocated > 1 ? 's' : ''}.`
+        : 'No units were waiting for that space.') + ' &nbsp;·&nbsp; ' + viewBtn);
+
+    form.reset();
+    document.getElementById('outQty').value = 1;
+  });
+}
+
+function goToFloorAndHighlight(slotId){
+  searchTerm = '';
+  activeFilter = 'all';
+  const field = document.getElementById('floorSearch');
+  if(field) field.value = '';
+  document.querySelectorAll('[data-filter]').forEach(tab => {
+    tab.classList.toggle('on', tab.dataset.filter === 'all');
+  });
+
+  showPane('floor');
+  renderRacks();
+
+  if(slotId){
+    window.setTimeout(function(){
+      const el = document.querySelector(`[data-slot-id="${slotId}"]`);
+      if(el){
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        el.classList.remove('just-updated');
+        void el.offsetWidth;
+        el.classList.add('just-updated');
+      }
+    }, 120);
+  }
+}
+window.goToFloorAndHighlight = goToFloorAndHighlight;
+
+function value(id){
+  const node = document.getElementById(id);
+  return node ? node.value.trim() : '';
+}
+
+function showResult(kind, title, detail){
+  const box = document.getElementById('resultBox');
+  if(!box) return;
+  box.className = 'result ' + kind;
+  box.innerHTML = `<div class="r-title">${title}</div>${detail ? `<div class="r-detail">${detail}</div>` : ''}`;
+  box.hidden = false;
+}
+
+function initFilters(){
+  document.querySelectorAll('[data-filter]').forEach(tab => {
+    tab.addEventListener('click', function(){
+      document.querySelectorAll('[data-filter]').forEach(other => other.classList.remove('on'));
+      tab.classList.add('on');
+      activeFilter = tab.dataset.filter;
+      renderRacks();
+    });
+  });
+}
+
+function initSearch(){
+  const field = document.getElementById('floorSearch');
+  if(!field) return;
+  field.addEventListener('input', function(){
+    searchTerm = field.value.trim().toLowerCase();
+    if(activePane !== 'floor') showPane('floor');
+    renderRacks();
+  });
+}
+
+function initModals(){
+  const modal3d = document.getElementById('modal3d');
+
+  ['open3d', 'open3dHeader'].forEach(function(id){
+    const button = document.getElementById(id);
+    if(button){
+      button.addEventListener('click', function(e){
+        e.preventDefault();
+        showPane('threed');
+      });
+    }
+  });
+
+  init3DRotation();
+
+  function closeModal3D(){
+    document.querySelectorAll('.modal').forEach(modal => modal.classList.remove('on'));
+    if(typeof stopAutoRotate360 === 'function') stopAutoRotate360();
+  }
+
+  document.querySelectorAll('[data-close]').forEach(button => {
+    button.addEventListener('click', closeModal3D);
+  });
+
+  document.querySelectorAll('.modal').forEach(modal => {
+    modal.addEventListener('click', function(event){
+      if(event.target === modal) closeModal3D();
+    });
+  });
+
+  document.addEventListener('keydown', function(event){
+    if(event.key === 'Escape'){
+      closeModal3D();
+    }
+  });
+
+  const signOut = document.getElementById('whoAmI');
+  if(signOut){
+    signOut.addEventListener('click', function(){
+      if(isCompanyAdminView()){
+        window.location.href = 'company-dashboard.html';
+        return;
+      }
+      localStorage.removeItem(FLOOR_KEYS.session);
+      window.location.href = 'signin.html';
+    });
+  }
+}
+
+let stopAutoRotate360 = null;
+
