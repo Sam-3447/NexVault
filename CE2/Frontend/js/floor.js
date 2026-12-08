@@ -1870,3 +1870,139 @@ function renderRackKey(){
     }).join('');
 }
 
+/* =====================================================================
+   8. EVENTS
+   ===================================================================== */
+
+function isCompanyAdminView(){
+  const urlParams = new URLSearchParams(window.location.search);
+  if(urlParams.get('view') === 'admin' || urlParams.get('role') === 'company-admin'){
+    try { sessionStorage.setItem('nexvault-admin-view', 'true'); } catch(e){}
+    return true;
+  }
+  if(urlParams.get('view') === 'supervisor'){
+    try { sessionStorage.removeItem('nexvault-admin-view'); } catch(e){}
+    return false;
+  }
+  try {
+    const session = JSON.parse(localStorage.getItem(FLOOR_KEYS.session));
+    if(session && session.role === 'supervisor'){
+      try { sessionStorage.removeItem('nexvault-admin-view'); } catch(e){}
+      return false;
+    }
+    if(session && (session.role === 'company-admin' || session.role === 'admin')){
+      return true;
+    }
+  } catch(e){}
+  try {
+    if(sessionStorage.getItem('nexvault-admin-view') === 'true') return true;
+  } catch(e){}
+  return false;
+}
+
+function applyAdminViewRestrictions(){
+  if(!isCompanyAdminView()) return;
+
+  // Add CSS restriction class to body
+  document.body.classList.add('admin-view');
+
+  // If activePane is restricted, force to 'floor'
+  if(activePane !== 'floor' && activePane !== 'threed'){
+    activePane = 'floor';
+  }
+
+  // Update header action: change warehouse -> Return to Admin Ledger
+  const changeBtn = document.getElementById('changeWarehouse');
+  if(changeBtn){
+    changeBtn.innerHTML = '← Facility Ledger';
+    changeBtn.title = 'Return to Enterprise Facility Ledger';
+  }
+
+  // Hide reset floor button
+  const resetBtn = document.getElementById('resetFloor');
+  if(resetBtn){
+    resetBtn.style.display = 'none';
+  }
+
+  // Hide non-admin tabs
+  ['stock', 'optimizer', 'reports'].forEach(pane => {
+    const navBtn = document.querySelector(`[data-pane="${pane}"]`);
+    if(navBtn) navBtn.style.display = 'none';
+    const bodyPane = document.querySelector(`[data-pane-body="${pane}"]`);
+    if(bodyPane) bodyPane.style.display = 'none';
+  });
+
+  // Hide optimizer stats card
+  const alertsCard = document.getElementById('statAlertsCard');
+  if(alertsCard){
+    alertsCard.style.display = 'none';
+  }
+
+  // Add admin view indicator badge to header
+  const hright = document.querySelector('.hright');
+  if(hright && !document.getElementById('adminViewBadge')){
+    const badge = document.createElement('span');
+    badge.id = 'adminViewBadge';
+    badge.className = 'admin-badge';
+    badge.innerHTML = '🔒 ADMIN VIEW (READ ONLY)';
+    hright.insertBefore(badge, hright.firstChild);
+  }
+
+  // Slot Inspector modal: hide transfer box and show read-only notice
+  const transferBox = document.getElementById('inspTransferBox');
+  if(transferBox){
+    transferBox.style.display = 'none';
+  }
+  const adminNotice = document.getElementById('inspAdminNotice');
+  if(adminNotice){
+    adminNotice.style.display = 'flex';
+  }
+
+  // Update demo banner if visible
+  const demoBanner = document.getElementById('demoBanner');
+  if(demoBanner && !demoBanner.hidden){
+    demoBanner.innerHTML = 'Viewing live floor in <b>Enterprise Admin mode</b> (View-only). Stock editing is restricted to on-site supervisors. <a href="company-dashboard.html" style="margin-left:8px; font-weight:600; color:inherit; text-decoration:underline;">← Return to Facility Ledger</a>';
+  }
+}
+
+document.addEventListener('DOMContentLoaded', async function(){
+  // floor.js is also loaded by the warehouse picker and the company
+  // dashboard, neither of which has a rack list. Nothing below applies
+  // on those pages.
+  if(!document.getElementById('racks')) return;
+
+  const session = (function(){ try { return JSON.parse(localStorage.getItem(FLOOR_KEYS.session)); } catch(e){ return null; } })();
+  if(session && session.company && typeof syncWarehousesForCompany === 'function'){
+    try {
+      await syncWarehousesForCompany(session.company);
+    } catch(e){}
+  }
+
+  if(!guardWarehouseAccess()) return;
+  guardSession();
+  applyAdminViewRestrictions();
+
+  WAREHOUSE = loadWarehouse(activeWarehouseId());
+  renderAll();
+
+  initTabs();
+  initAddForm();
+  initRemoveForm();
+  initFilters();
+  initSearch();
+  initModals();
+  initSlotInspector();
+  initReset();
+  initChangeWarehouse();
+
+  if(activePane === 'threed'){
+    render3D();
+  }
+});
+
+/* ---------------------------------------------------------------
+   NAVBAR TABS
+   One job per pane, so the supervisor is never looking at the whole
+   application at once. Every pane stays in the DOM and is shown or
+   hidden, which is why the renderers can keep writing to all of them.
+   --------------------------------------------------------------- */
