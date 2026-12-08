@@ -1656,3 +1656,217 @@ function setText(id, value){
    Height of the coloured part is the real fill of that slot.
    Currently switched off in the UI — the code is kept intact.
    --------------------------------------------------------------- */
+function render3D(){
+  const stage = document.getElementById('stage3d');
+  if(!stage) return;
+
+  if(!WAREHOUSE || !WAREHOUSE.racks){
+    const id = activeWarehouseId() || 'WH-MOH';
+    WAREHOUSE = loadWarehouse(id);
+  }
+  if(!WAREHOUSE || !WAREHOUSE.racks) return;
+
+  const dock = '<div class="dock-strip" title="Dock Inbound Doors"><span>DOCK DOORS · INBOUND</span></div>';
+
+  stage.innerHTML = dock + WAREHOUSE.racks
+    .slice()
+    .sort((a, b) => a.distanceFromDock - b.distanceFromDock)
+    .map(rack => {
+      const bays = {};
+      rack.slots.forEach(slot => {
+        if(!bays[slot.bay]) bays[slot.bay] = [];
+        bays[slot.bay].push(slot);
+      });
+
+      const bayHtml = Object.keys(bays).map(bay => {
+        const levels = bays[bay]
+          .slice()
+          .sort((a, b) => a.level - b.level)
+          .map(slot => {
+            const fill = slotFill(slot);
+            // 5px of plinth so an almost-empty slot is visible,
+            // then up to 34px more as the slot fills.
+            const height = fill === 0 ? 0 : Math.round(5 + (fill / 100) * 32);
+            return `
+              <div class="box3 ${fill === 0 ? 'vacant' : fillClass(fill)}"
+                   style="--h:${height}px"
+                   data-slot="${slot.id}"
+                   data-rack="${rack.id}"
+                   data-fill="${fill}"
+                   title="${slot.id} — ${fill}% full">
+                <div class="floorpad"><span class="slot-mini-label">${slot.id}</span></div>
+                <div class="wall-s"></div>
+                <div class="wall-e"></div>
+                <div class="wall-n"></div>
+                <div class="wall-w"></div>
+                <div class="top"></div>
+              </div>`;
+          }).join('');
+        return `<div class="bay">${levels}</div>`;
+      }).join('');
+
+      return `
+        <div class="rack3d" data-rack="${rack.id}">
+          <div class="rack-header-3d">
+            <span class="rack-title">${rack.id}</span>
+            <span class="rack-zone-badge">${rack.zone}</span>
+          </div>
+          <div class="bays">${bayHtml}</div>
+        </div>`;
+    }).join('');
+
+  renderRackKey();
+  init3DTooltip();
+}
+
+/* Floating interactive telemetry tooltip on hovering 3D boxes */
+function init3DTooltip(){
+  let tooltip = document.getElementById('spatial3dTooltip');
+  if(!tooltip){
+    tooltip = document.createElement('div');
+    tooltip.id = 'spatial3dTooltip';
+    tooltip.className = 'spatial-3d-tooltip';
+    document.body.appendChild(tooltip);
+  }
+
+  const stage = document.getElementById('stage3d');
+  if(!stage || stage.dataset.tooltipBound) return;
+  stage.dataset.tooltipBound = 'true';
+
+  let currentSlot = null;
+
+  stage.addEventListener('mousemove', function(e){
+    const box = e.target.closest('.box3');
+    if(!box){
+      currentSlot = null;
+      tooltip.classList.remove('visible');
+      return;
+    }
+
+    const slotId = box.getAttribute('data-slot');
+    if(!slotId || !WAREHOUSE){
+      tooltip.classList.remove('visible');
+      return;
+    }
+
+    // Also update telemetry card if on warehouse-3d.html
+    if(typeof window.populateCard === 'function'){
+      window.populateCard(slotId);
+    }
+
+    if(currentSlot !== slotId){
+      currentSlot = slotId;
+      const entry = findSlotById(WAREHOUSE, slotId);
+      if(!entry){
+        tooltip.classList.remove('visible');
+        return;
+      }
+
+      const slot = entry.slot;
+      const rack = entry.rack;
+      const fill = isNaN(slotFill(slot)) ? 0 : slotFill(slot);
+      const usedKg = Math.round(usedWeight(slot));
+      const maxKg = slot.maxWeight || 400;
+      const usedVol = Math.round(usedVolume(slot));
+      const maxVol = slot.maxVolume || 800;
+      const wtPercent = Math.min(100, Math.round((usedKg / maxKg) * 100));
+
+      // Group units by SKU
+      const groups = {};
+      (slot.units || []).forEach(unit => {
+        if(!groups[unit.sku]){
+          groups[unit.sku] = { count: 0, name: unit.name || unit.sku, weight: unit.weight || 0, fragile: unit.fragile };
+        }
+        groups[unit.sku].count++;
+      });
+
+      const skuKeys = Object.keys(groups);
+      let contentsHtml = '';
+      if(skuKeys.length === 0){
+        contentsHtml = '<div class="tip-empty">● Position is empty & ready for inbound stock.</div>';
+      } else {
+        contentsHtml = skuKeys.map(sku => {
+          const item = groups[sku];
+          return `<div class="tip-item">
+            <b>${sku}</b>
+            <span>${item.count} unit${item.count > 1 ? 's' : ''} (${Math.round(item.weight * item.count)} kg)${item.fragile ? ' <span class="tip-flag">FRAGILE</span>' : ''}</span>
+          </div>`;
+        }).join('');
+      }
+
+      const fillBadgeClass = fill >= 85 ? 'bad' : fill >= 40 ? 'mid' : 'good';
+      const statusText = fill === 0 ? 'VACANT' : fill >= 85 ? `${fill}% CONGESTED` : `${fill}% OCCUPIED`;
+
+      tooltip.innerHTML = `
+        <div class="tip-head">
+          <span class="tip-id">${slot.id}</span>
+          <span class="tip-badge ${fillBadgeClass}">${statusText}</span>
+        </div>
+        <div class="tip-meta">
+          ${rack.name || ('Rack ' + rack.id)} · Bay ${slot.bay} · Level ${slot.level}
+          <span class="tip-zone">(${rack.zone || 'General'})</span>
+        </div>
+        <div class="tip-bars">
+          <div class="tip-bar-row">
+            <span>Vol: ${usedVol} / ${maxVol} L</span>
+            <b>${fill}%</b>
+          </div>
+          <div class="tip-bar"><i class="${fillBadgeClass}" style="width:${fill}%"></i></div>
+          <div class="tip-bar-row" style="margin-top:5px;">
+            <span>Weight: ${usedKg} / ${maxKg} kg</span>
+            <b>${wtPercent}%</b>
+          </div>
+          <div class="tip-bar"><i class="${wtPercent >= 85 ? 'bad' : wtPercent >= 40 ? 'mid' : 'good'}" style="width:${wtPercent}%"></i></div>
+        </div>
+        <div class="tip-contents">
+          ${contentsHtml}
+        </div>
+      `;
+    }
+
+    // Position tooltip near cursor, clamping within screen
+    const tipWidth = 270;
+    const tipHeight = tooltip.offsetHeight || 160;
+    let left = e.clientX + 16;
+    let top = e.clientY + 16;
+
+    if(left + tipWidth > window.innerWidth - 12){
+      left = e.clientX - tipWidth - 16;
+    }
+    if(top + tipHeight > window.innerHeight - 12){
+      top = e.clientY - tipHeight - 16;
+    }
+
+    tooltip.style.left = Math.max(10, left) + 'px';
+    tooltip.style.top = Math.max(10, top) + 'px';
+    tooltip.classList.add('visible');
+  });
+
+  stage.addEventListener('mouseleave', function(){
+    currentSlot = null;
+    tooltip.classList.remove('visible');
+  });
+}
+
+/* The key under the 3D scene: readable text outside the rotation. */
+function renderRackKey(){
+  const host = document.getElementById('rackKey');
+  if(!host) return;
+
+  host.innerHTML = WAREHOUSE.racks
+    .slice()
+    .sort((a, b) => a.distanceFromDock - b.distanceFromDock)
+    .map(rack => {
+      const fill = rackFill(rack);
+      const colour = fill >= 85 ? 'var(--red)' : fill >= 40 ? 'var(--mid)' : 'var(--redlt)';
+      return `
+        <div class="k">
+          <span class="dot" style="background:${colour}"></span>
+          <b>${rack.id}</b>
+          <span>${rack.zone}</span>
+          <span class="dist">· ${dockLabel(rack.distanceFromDock)}</span>
+          <b>${fill}%</b>
+        </div>`;
+    }).join('');
+}
+
