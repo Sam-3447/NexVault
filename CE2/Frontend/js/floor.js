@@ -2006,3 +2006,240 @@ document.addEventListener('DOMContentLoaded', async function(){
    application at once. Every pane stays in the DOM and is shown or
    hidden, which is why the renderers can keep writing to all of them.
    --------------------------------------------------------------- */
+function initTabs(){
+  document.querySelectorAll('[data-pane]').forEach(link => {
+    link.addEventListener('click', function(){
+      showPane(link.dataset.pane);
+    });
+  });
+
+  // "See it on the floor" inside the allocation report, and any other
+  // in-page jump. Delegated, because the report is redrawn constantly.
+  document.addEventListener('click', function(event){
+    const jump = event.target.closest('[data-goto-pane]');
+    if(jump) showPane(jump.dataset.gotoPane);
+  });
+
+  showPane(activePane);
+}
+
+function showPane(name){
+  if(isCompanyAdminView() && (name === 'stock' || name === 'optimizer' || name === 'reports')){
+    name = 'floor';
+  }
+
+  activePane = name;
+
+  document.querySelectorAll('[data-pane]').forEach(link => {
+    link.classList.toggle('on', link.dataset.pane === name);
+  });
+  document.querySelectorAll('[data-pane-body]').forEach(pane => {
+    pane.classList.toggle('on', pane.dataset.paneBody === name);
+  });
+
+  if(name === 'threed'){
+    render3D();
+  } else {
+    if(typeof stopAutoRotate360 === 'function') stopAutoRotate360();
+  }
+
+  // The search box only filters the rack list, so it belongs to the
+  // floor view and is hidden everywhere else.
+  const search = document.getElementById('floorSearch');
+  if(search) search.style.visibility = (name === 'floor') ? 'visible' : 'hidden';
+
+  window.scrollTo(0, 0);
+}
+
+/* A supervisor reaches this page by picking a warehouse and entering
+   its passcode. Landing here without doing that sends them back. */
+function guardWarehouseAccess(){
+  const id = activeWarehouseId();
+  const unlocked = localStorage.getItem(FLOOR_KEYS.unlocked);
+  if(id && (unlocked === id || isCompanyAdminView()) && warehouseInfo(id)){
+    return true;
+  }
+  if(isCompanyAdminView()){
+    window.location.href = 'company-dashboard.html';
+    return false;
+  }
+  window.location.href = 'warehouse-select.html';
+  return false;
+}
+
+function initChangeWarehouse(){
+  const button = document.getElementById('changeWarehouse');
+  if(!button) return;
+  button.addEventListener('click', function(){
+    if(isCompanyAdminView()){
+      window.location.href = 'company-dashboard.html';
+      return;
+    }
+    localStorage.removeItem(FLOOR_KEYS.unlocked);
+    localStorage.removeItem(FLOOR_KEYS.active);
+    window.location.href = 'warehouse-select.html';
+  });
+}
+
+/* Only a signed-in supervisor should reach this page. Opening the
+   file directly still works, but it says so. */
+function guardSession(){
+  let session = null;
+  try{
+    session = JSON.parse(localStorage.getItem(FLOOR_KEYS.session));
+  }catch(err){
+    session = null;
+  }
+
+  const banner = document.getElementById('demoBanner');
+  const who = document.getElementById('whoAmI');
+
+  if(session && session.company){
+    if(who){
+      who.textContent = initialsOf(session.company);
+      who.title = isCompanyAdminView()
+        ? `${session.company} (Company Admin — View Only) — Return to Ledger`
+        : `${session.company} — sign out`;
+    }
+    if(banner) banner.hidden = true;
+  }else{
+    if(banner) banner.hidden = false;
+    if(who) who.textContent = isCompanyAdminView() ? 'AD' : '—';
+  }
+}
+
+function initialsOf(text){
+  return text
+    .split(/\s+/)
+    .filter(word => /[a-z]/i.test(word))
+    .slice(0, 2)
+    .map(word => word[0].toUpperCase())
+    .join('');
+}
+
+function initAddForm(){
+  const form = document.getElementById('addForm');
+  if(!form) return;
+
+  form.addEventListener('submit', function(event){
+    event.preventDefault();
+
+    if(isCompanyAdminView()){
+      showResult('bad', 'Action Restricted', 'Stock putaway and allocation are restricted to floor supervisors.');
+      return;
+    }
+
+    const rawSku = value('inSku');
+    const entry = {
+      sku: (rawSku || ('SKU-' + Math.floor(10000 + Math.random() * 90000))).toUpperCase(),
+      name: value('inName') || 'Unnamed stock',
+      l: Number(value('inL') || 60),
+      w: Number(value('inW') || 40),
+      h: Number(value('inH') || 35),
+      weight: Number(value('inWeight') || 14),
+      velocity: value('inVelocity') || 'medium',
+      fragile: document.getElementById('inFragile') ? document.getElementById('inFragile').checked : false,
+      qty: Math.max(1, Math.min(40, Number(value('inQty') || 1)))
+    };
+
+    const problem = validateEntry(entry);
+    if(problem){
+      showResult('bad', problem, '');
+      return;
+    }
+
+    const result = addStock(WAREHOUSE, entry);
+    LAST_PLACED_SLOTS = result.placed.map(item => item.slotId);
+
+    // Sync allocation with backend Express API: POST /api/warehouse/allocate
+    try {
+      const allocateUrl = typeof getApiUrl === 'function' ? getApiUrl('/api/warehouse/allocate') : '/api/warehouse/allocate';
+      const session = (function(){ try { return JSON.parse(localStorage.getItem(FLOOR_KEYS.session)); } catch(e){ return null; } })();
+      const currentWh = (typeof activeWarehouseId === 'function' ? activeWarehouseId() : 'WH-MOH') || 'WH-MOH';
+      const whMeta = typeof warehouseInfo === 'function' ? warehouseInfo(currentWh) : null;
+      const currentCompany = (session && session.company) || (whMeta && whMeta.company) || '';
+
+      fetch(allocateUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          warehouseId: currentWh,
+          companyName: currentCompany,
+          item: entry
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if(data && data.success){
+          console.log(`[Backend Sync] Stored allocation ${data.allocationRef} in MongoDB Atlas`);
+        }
+      })
+      .catch(err => console.warn('[Backend Note] Local offline fallback active:', err.message));
+    } catch(fetchErr) {
+      // Graceful offline fallback
+    }
+
+    LAST_REPORT = {
+      kind: 'add',
+      sku: entry.sku,
+      qty: entry.qty,
+      velocity: entry.velocity,
+      fragile: entry.fragile,
+      placed: result.placed,
+      rejected: result.rejected
+    };
+
+    renderAll();
+
+    const placedText = result.placed.length
+      ? groupPlacements(result.placed)
+      : '';
+
+    const firstSlot = result.placed[0]?.slotId || '';
+    const viewBtn = firstSlot
+      ? `<button type="button" class="btn" style="padding:3px 10px; font-size:11px; margin-left:8px; cursor:pointer;" onclick="goToFloorAndHighlight('${firstSlot}')">View on Floor →</button>`
+      : '';
+
+    if(result.rejected.length === 0){
+      showResult('good',
+        `Placed ${result.placed.length} × ${entry.sku}`,
+        placedText + (viewBtn ? ' &nbsp;·&nbsp; ' + viewBtn : ''));
+    }else if(result.placed.length === 0){
+      showResult('bad',
+        `Could not place ${entry.sku}`,
+        result.rejected[0].reason + '. Units are waiting in the queue.');
+    }else{
+      showResult('warn',
+        `Placed ${result.placed.length}, ${result.rejected.length} waiting`,
+        placedText + ' · ' + result.rejected[0].reason + (viewBtn ? ' &nbsp;·&nbsp; ' + viewBtn : ''));
+    }
+
+    form.reset();
+    if(document.getElementById('inL')) document.getElementById('inL').value = 60;
+    if(document.getElementById('inW')) document.getElementById('inW').value = 40;
+    if(document.getElementById('inH')) document.getElementById('inH').value = 35;
+    if(document.getElementById('inWeight')) document.getElementById('inWeight').value = 14;
+    if(document.getElementById('inQty')) document.getElementById('inQty').value = 1;
+  });
+}
+
+function groupPlacements(placed){
+  const bySlot = {};
+  placed.forEach(item => {
+    bySlot[item.slotId] = (bySlot[item.slotId] || 0) + 1;
+  });
+  return Object.keys(bySlot)
+    .map(slotId => `${slotId} (${bySlot[slotId]})`)
+    .join(', ');
+}
+
+function validateEntry(entry){
+  if(!entry.sku) return 'Enter a SKU.';
+  if(!entry.l || !entry.w || !entry.h) return 'Enter all three dimensions in cm.';
+  if(entry.l <= 0 || entry.w <= 0 || entry.h <= 0) return 'Dimensions must be greater than zero.';
+  if(!entry.weight || entry.weight <= 0) return 'Enter a weight in kg.';
+  if(!entry.qty || entry.qty < 1) return 'Enter a quantity of at least 1.';
+  if(entry.qty > 40) return 'Add 40 units or fewer at a time.';
+  return null;
+}
+
