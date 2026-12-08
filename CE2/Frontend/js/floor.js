@@ -2675,3 +2675,352 @@ function initReset(){
   });
 }
 
+/* =====================================================================
+   INTERACTIVE SLOT INSPECTOR & STOCK RELOCATION
+   ===================================================================== */
+let currentInspectSlotId = null;
+
+function findSlotWithRack(slotId){
+  if(!WAREHOUSE || !WAREHOUSE.racks) return null;
+  for(const rack of WAREHOUSE.racks){
+    const s = rack.slots.find(slot => slot.id === slotId);
+    if(s) return { slot: s, rack };
+  }
+  return null;
+}
+
+function openSlotInspector(slotId){
+  const found = findSlotWithRack(slotId);
+  if(!found) return;
+
+  const { slot, rack } = found;
+  currentInspectSlotId = slot.id;
+
+  const modal = document.getElementById('modalSlotInspector');
+  if(!modal) return;
+
+  // Header Details
+  const inspSlotId = document.getElementById('inspSlotId');
+  const inspRackName = document.getElementById('inspRackName');
+  const inspMeta = document.getElementById('inspMeta');
+
+  if(inspSlotId) inspSlotId.textContent = slot.id;
+  if(inspRackName) inspRackName.textContent = `${rack.name || 'Rack ' + rack.id} · ${rack.zone || 'General'}`;
+  if(inspMeta) inspMeta.textContent = `Distance from dock: ${rack.distanceFromDock || 1} (${dockLabel(rack.distanceFromDock || 1)}) · Level ${slot.level || 1} · Bay ${slot.bay || 1}`;
+
+  // Capacity calculations
+  const volUsed = Math.round(usedVolume(slot));
+  const volMax = slot.maxVolume || 800;
+  const volPct = Math.min(100, Math.round((volUsed / volMax) * 100));
+
+  const wtUsed = Math.round(usedWeight(slot));
+  const wtMax = slot.maxWeight || 400;
+  const wtPct = Math.min(100, Math.round((wtUsed / wtMax) * 100));
+
+  // Meters
+  const inspVolText = document.getElementById('inspVolText');
+  const inspVolBar = document.getElementById('inspVolBar');
+  const inspVolPct = document.getElementById('inspVolPct');
+
+  if(inspVolText) inspVolText.textContent = `${volUsed} / ${volMax} L`;
+  if(inspVolBar){
+    inspVolBar.style.width = volPct + '%';
+    inspVolBar.className = fillClass(volPct);
+  }
+  if(inspVolPct) inspVolPct.textContent = `${volPct}% capacity utilized (${volMax - volUsed} L remaining)`;
+
+  const inspWtText = document.getElementById('inspWtText');
+  const inspWtBar = document.getElementById('inspWtBar');
+  const inspWtPct = document.getElementById('inspWtPct');
+
+  if(inspWtText) inspWtText.textContent = `${wtUsed} / ${wtMax} kg`;
+  if(inspWtBar){
+    inspWtBar.style.width = wtPct + '%';
+    inspWtBar.className = fillClass(wtPct);
+  }
+  if(inspWtPct) inspWtPct.textContent = `${wtPct}% weight load (${wtMax - wtUsed} kg available)`;
+
+  // Status Badge
+  const inspStatusBadge = document.getElementById('inspStatusBadge');
+  const inspStatusDesc = document.getElementById('inspStatusDesc');
+
+  if(inspStatusBadge && inspStatusDesc){
+    if(slot.units.length === 0){
+      inspStatusBadge.textContent = 'VACANT';
+      inspStatusBadge.className = 'insp-badge vacant';
+      inspStatusDesc.textContent = 'Empty slot ready for putaway allocation.';
+    } else if(volPct >= 85 || wtPct >= 85){
+      inspStatusBadge.textContent = 'CONGESTED';
+      inspStatusBadge.className = 'insp-badge congested';
+      inspStatusDesc.textContent = 'Operating near capacity threshold (≥85%).';
+    } else {
+      inspStatusBadge.textContent = 'OCCUPIED';
+      inspStatusBadge.className = 'insp-badge occupied';
+      inspStatusDesc.textContent = 'Nominal operating volume. Free space available.';
+    }
+  }
+
+  // Items List
+  const inspItemList = document.getElementById('inspItemList');
+  const inspUnitCount = document.getElementById('inspUnitCount');
+  if(inspUnitCount) inspUnitCount.textContent = `${slot.units.length} unit(s)`;
+
+  const groups = {};
+  slot.units.forEach(unit => {
+    if(!groups[unit.sku]){
+      groups[unit.sku] = {
+        sku: unit.sku,
+        name: unit.name || 'Stock item',
+        count: 0,
+        volume: unit.volume || 0,
+        weight: unit.weight || 0,
+        velocity: unit.velocity || 'medium',
+        fragile: unit.fragile || false
+      };
+    }
+    groups[unit.sku].count++;
+  });
+
+  const skuKeys = Object.keys(groups);
+  if(inspItemList){
+    if(skuKeys.length === 0){
+      inspItemList.innerHTML = `<div style="padding:16px; text-align:center; color:#94a3b8; font-size:11px; background:#fff; border:1px dashed #cbd5e1; border-radius:6px;">Slot is vacant. No inventory items stored.</div>`;
+    } else {
+      inspItemList.innerHTML = skuKeys.map(sku => {
+        const item = groups[sku];
+        return `
+          <div class="insp-item-card">
+            <div class="insp-item-main">
+              <b>${item.sku}</b> — ${item.name}
+              <span>${item.volume} L · ${item.weight} kg per unit · Total: ${(item.volume * item.count).toFixed(1)} L</span>
+            </div>
+            <div class="insp-item-tags">
+              <span class="insp-tag qty">${item.count} in slot</span>
+              <span class="insp-tag vel">${item.velocity}</span>
+              ${item.fragile ? '<span class="insp-tag fragile">🛡️ FRAGILE</span>' : ''}
+            </div>
+          </div>`;
+      }).join('');
+    }
+  }
+
+  // Populate Transfer Form Dropdowns
+  const skuSelect = document.getElementById('transSkuSelect');
+  const targetSelect = document.getElementById('transTargetSlot');
+  const feedback = document.getElementById('transferFeedback');
+  const transferBox = document.getElementById('inspTransferBox');
+
+  if(feedback){
+    feedback.hidden = true;
+    feedback.textContent = '';
+    feedback.className = 'transfer-alert';
+  }
+
+  if(skuSelect){
+    if(skuKeys.length === 0){
+      skuSelect.innerHTML = `<option value="">(No items in this slot)</option>`;
+      skuSelect.disabled = true;
+      if(transferBox) transferBox.style.opacity = '0.6';
+    } else {
+      skuSelect.disabled = false;
+      if(transferBox) transferBox.style.opacity = '1';
+      skuSelect.innerHTML = skuKeys.map(sku => {
+        const item = groups[sku];
+        return `<option value="${sku}">${sku} (${item.name}) — ${item.count} available</option>`;
+      }).join('');
+    }
+  }
+
+  if(targetSelect){
+    const allSlots = [];
+    WAREHOUSE.racks.forEach(r => {
+      r.slots.forEach(s => {
+        if(s.id !== slot.id){
+          const freeL = Math.max(0, Math.round(s.maxVolume - usedVolume(s)));
+          const freeKg = Math.max(0, Math.round((s.maxWeight || 400) - usedWeight(s)));
+          allSlots.push({ id: s.id, rackName: r.name, freeL, freeKg, status: s.status });
+        }
+      });
+    });
+
+    // Sort target slots by free volume descending
+    allSlots.sort((a, b) => b.freeL - a.freeL);
+
+    targetSelect.innerHTML = `<option value="">Choose target slot...</option>` +
+      allSlots.map(s => `<option value="${s.id}">${s.id} (${s.rackName}) · ${s.freeL} L free / ${s.freeKg} kg free</option>`).join('');
+  }
+
+  // Adjust display for admin view vs supervisor
+  const adminNotice = document.getElementById('inspAdminNotice');
+  if(isCompanyAdminView()){
+    if(transferBox) transferBox.style.display = 'none';
+    if(adminNotice) adminNotice.style.display = 'flex';
+  } else {
+    if(transferBox) transferBox.style.display = '';
+    if(adminNotice) adminNotice.style.display = 'none';
+  }
+
+  // Show Modal
+  modal.classList.add('on');
+}
+
+function initSlotInspector(){
+  // Delegate click on slots
+  document.addEventListener('click', function(e){
+    const slotEl = e.target.closest('.slot');
+    if(slotEl && slotEl.dataset.slotId){
+      openSlotInspector(slotEl.dataset.slotId);
+    }
+  });
+
+  // Close button
+  const closeBtn = document.getElementById('btnCloseInspector');
+  const modal = document.getElementById('modalSlotInspector');
+  if(closeBtn && modal){
+    closeBtn.addEventListener('click', function(){
+      modal.classList.remove('on');
+    });
+  }
+
+  // Transfer Form Submit
+  const transferForm = document.getElementById('transferForm');
+  const feedback = document.getElementById('transferFeedback');
+  const btnConfirm = document.getElementById('btnConfirmTransfer');
+  const btnQuickPick = document.getElementById('btnQuickPick');
+
+  if(transferForm){
+    transferForm.addEventListener('submit', async function(e){
+      e.preventDefault();
+      if(isCompanyAdminView()){
+        showTransferAlert('bad', 'Stock operations are restricted to on-site supervisors.');
+        return;
+      }
+      if(!currentInspectSlotId) return;
+
+      const sku = (document.getElementById('transSkuSelect') || {}).value;
+      const targetSlotId = (document.getElementById('transTargetSlot') || {}).value;
+      const qty = Number((document.getElementById('transQty') || {}).value) || 1;
+
+      if(!sku){
+        showTransferAlert('bad', 'Please select an SKU to transfer.');
+        return;
+      }
+      if(!targetSlotId){
+        showTransferAlert('bad', 'Please choose a destination slot.');
+        return;
+      }
+
+      if(btnConfirm){
+        btnConfirm.disabled = true;
+        btnConfirm.textContent = 'Relocating stock...';
+      }
+
+      try{
+        const url = typeof getApiUrl === 'function' ? getApiUrl('/api/warehouse/transfer') : '/api/warehouse/transfer';
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            warehouseId: WAREHOUSE.id,
+            fromSlotId: currentInspectSlotId,
+            toSlotId: targetSlotId,
+            sku,
+            quantity: qty
+          })
+        });
+
+        const data = await res.json();
+        if(res.ok && data.success){
+          showTransferAlert('good', `✔ ${data.message || 'Stock successfully relocated!'}`);
+          // Sync live state from cloud
+          await syncFromCloud(WAREHOUSE.id);
+          renderAll();
+          // Update the inspector with the new state
+          setTimeout(() => {
+            openSlotInspector(currentInspectSlotId);
+            if(btnConfirm){
+              btnConfirm.disabled = false;
+              btnConfirm.textContent = '⇄ Execute Stock Relocation';
+            }
+          }, 700);
+        } else {
+          showTransferAlert('bad', `✕ ${data.message || 'Transfer failed.'}`);
+          if(btnConfirm){
+            btnConfirm.disabled = false;
+            btnConfirm.textContent = '⇄ Execute Stock Relocation';
+          }
+        }
+      }catch(err){
+        showTransferAlert('bad', `✕ Network error: ${err.message}`);
+        if(btnConfirm){
+          btnConfirm.disabled = false;
+          btnConfirm.textContent = '⇄ Execute Stock Relocation';
+        }
+      }
+    });
+  }
+
+  // Quick Pick Button
+  if(btnQuickPick){
+    btnQuickPick.addEventListener('click', async function(){
+      if(isCompanyAdminView()){
+        showTransferAlert('bad', 'Stock picking is restricted to on-site supervisors.');
+        return;
+      }
+      if(!currentInspectSlotId) return;
+      const sku = (document.getElementById('transSkuSelect') || {}).value;
+      const qty = Number((document.getElementById('transQty') || {}).value) || 1;
+
+      if(!sku){
+        showTransferAlert('bad', 'Please select an SKU to pick.');
+        return;
+      }
+
+      if(!confirm(`Pick and remove ${qty} unit(s) of ${sku} from ${currentInspectSlotId}?`)) return;
+
+      btnQuickPick.disabled = true;
+      btnQuickPick.textContent = 'Picking...';
+
+      try{
+        const url = typeof getApiUrl === 'function' ? getApiUrl('/api/warehouse/remove') : '/api/warehouse/remove';
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            warehouseId: WAREHOUSE.id,
+            slotId: currentInspectSlotId,
+            sku,
+            quantity: qty
+          })
+        });
+
+        const data = await res.json();
+        if(res.ok && data.success){
+          showTransferAlert('good', `✔ Picked ${data.removed || qty} unit(s) of ${sku} from ${currentInspectSlotId}`);
+          await syncFromCloud(WAREHOUSE.id);
+          renderAll();
+          setTimeout(() => {
+            openSlotInspector(currentInspectSlotId);
+            btnQuickPick.disabled = false;
+            btnQuickPick.textContent = '📤 Quick Pick SKU';
+          }, 700);
+        } else {
+          showTransferAlert('bad', `✕ ${data.message || 'Pick failed.'}`);
+          btnQuickPick.disabled = false;
+          btnQuickPick.textContent = '📤 Quick Pick SKU';
+        }
+      }catch(err){
+        showTransferAlert('bad', `✕ Error: ${err.message}`);
+        btnQuickPick.disabled = false;
+        btnQuickPick.textContent = '📤 Quick Pick SKU';
+      }
+    });
+  }
+
+  function showTransferAlert(type, msg){
+    if(!feedback) return;
+    feedback.hidden = false;
+    feedback.className = `transfer-alert ${type}`;
+    feedback.textContent = msg;
+  }
+}
