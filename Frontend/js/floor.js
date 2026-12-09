@@ -1824,3 +1824,143 @@ function init3DTooltip(){
       `;
     }
 
+    // Position tooltip near cursor, clamping within screen
+    const tipWidth = 270;
+    const tipHeight = tooltip.offsetHeight || 160;
+    let left = e.clientX + 16;
+    let top = e.clientY + 16;
+
+    if(left + tipWidth > window.innerWidth - 12){
+      left = e.clientX - tipWidth - 16;
+    }
+    if(top + tipHeight > window.innerHeight - 12){
+      top = e.clientY - tipHeight - 16;
+    }
+
+    tooltip.style.left = Math.max(10, left) + 'px';
+    tooltip.style.top = Math.max(10, top) + 'px';
+    tooltip.classList.add('visible');
+  });
+
+  stage.addEventListener('mouseleave', function(){
+    currentSlot = null;
+    tooltip.classList.remove('visible');
+  });
+}
+
+/* The key under the 3D scene: readable text outside the rotation. */
+function renderRackKey(){
+  const host = document.getElementById('rackKey');
+  if(!host) return;
+
+  host.innerHTML = WAREHOUSE.racks
+    .slice()
+    .sort((a, b) => a.distanceFromDock - b.distanceFromDock)
+    .map(rack => {
+      const fill = rackFill(rack);
+      const colour = fill >= 85 ? 'var(--red)' : fill >= 40 ? 'var(--mid)' : 'var(--redlt)';
+      return `
+        <div class="k">
+          <span class="dot" style="background:${colour}"></span>
+          <b>${rack.id}</b>
+          <span>${rack.zone}</span>
+          <span class="dist">· ${dockLabel(rack.distanceFromDock)}</span>
+          <b>${fill}%</b>
+        </div>`;
+    }).join('');
+}
+
+/* =====================================================================
+   8. EVENTS
+   ===================================================================== */
+
+function isCompanyAdminView(){
+  const urlParams = new URLSearchParams(window.location.search);
+  if(urlParams.get('view') === 'admin' || urlParams.get('role') === 'company-admin'){
+    try { sessionStorage.setItem('nexvault-admin-view', 'true'); } catch(e){}
+    return true;
+  }
+  if(urlParams.get('view') === 'supervisor'){
+    try { sessionStorage.removeItem('nexvault-admin-view'); } catch(e){}
+    return false;
+  }
+  try {
+    const session = JSON.parse(localStorage.getItem(FLOOR_KEYS.session));
+    if(session && session.role === 'supervisor'){
+      try { sessionStorage.removeItem('nexvault-admin-view'); } catch(e){}
+      return false;
+    }
+    if(session && (session.role === 'company-admin' || session.role === 'admin')){
+      return true;
+    }
+  } catch(e){}
+  try {
+    if(sessionStorage.getItem('nexvault-admin-view') === 'true') return true;
+  } catch(e){}
+  return false;
+}
+
+function applyAdminViewRestrictions(){
+  if(!isCompanyAdminView()) return;
+
+  // Add CSS restriction class to body
+  document.body.classList.add('admin-view');
+
+  // If activePane is restricted, force to 'floor'
+  if(activePane !== 'floor' && activePane !== 'threed'){
+    activePane = 'floor';
+  }
+
+  // Update header action: change warehouse -> Return to Admin Ledger
+  const changeBtn = document.getElementById('changeWarehouse');
+  if(changeBtn){
+    changeBtn.innerHTML = '← Facility Ledger';
+    changeBtn.title = 'Return to Enterprise Facility Ledger';
+  }
+
+  // Hide reset floor button
+  const resetBtn = document.getElementById('resetFloor');
+  if(resetBtn){
+    resetBtn.style.display = 'none';
+  }
+
+  // Hide non-admin tabs
+  ['stock', 'optimizer', 'reports'].forEach(pane => {
+    const navBtn = document.querySelector(`[data-pane="${pane}"]`);
+    if(navBtn) navBtn.style.display = 'none';
+    const bodyPane = document.querySelector(`[data-pane-body="${pane}"]`);
+    if(bodyPane) bodyPane.style.display = 'none';
+  });
+
+  // Hide optimizer stats card
+  const alertsCard = document.getElementById('statAlertsCard');
+  if(alertsCard){
+    alertsCard.style.display = 'none';
+  }
+
+  // Add admin view indicator badge to header
+  const hright = document.querySelector('.hright');
+  if(hright && !document.getElementById('adminViewBadge')){
+    const badge = document.createElement('span');
+    badge.id = 'adminViewBadge';
+    badge.className = 'admin-badge';
+    badge.innerHTML = '🔒 ADMIN VIEW (READ ONLY)';
+    hright.insertBefore(badge, hright.firstChild);
+  }
+
+  // Slot Inspector modal: hide transfer box and show read-only notice
+  const transferBox = document.getElementById('inspTransferBox');
+  if(transferBox){
+    transferBox.style.display = 'none';
+  }
+  const adminNotice = document.getElementById('inspAdminNotice');
+  if(adminNotice){
+    adminNotice.style.display = 'flex';
+  }
+
+  // Update demo banner if visible
+  const demoBanner = document.getElementById('demoBanner');
+  if(demoBanner && !demoBanner.hidden){
+    demoBanner.innerHTML = 'Viewing live floor in <b>Enterprise Admin mode</b> (View-only). Stock editing is restricted to on-site supervisors. <a href="company-dashboard.html" style="margin-left:8px; font-weight:600; color:inherit; text-decoration:underline;">← Return to Facility Ledger</a>';
+  }
+}
