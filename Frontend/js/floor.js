@@ -1499,3 +1499,153 @@ function renderActivity(){
       <span class="ago">${timeAgo(entry.at)}</span>
     </div>`).join('');
 }
+
+/* ---------------------------------------------------------------
+   THE ALLOCATION REPORT
+   This is the engine showing its working. Every unit the algorithm
+   placed is listed with the slot it went to and the rule that chose
+   that slot, and every refusal is listed with the reason.
+   --------------------------------------------------------------- */
+function renderAllocationReport(){
+  const host = document.getElementById('allocReport');
+  const idle = document.getElementById('allocIdle');
+  if(!host) return;
+
+  if(!LAST_REPORT){
+    host.innerHTML = '';
+    host.hidden = true;
+    if(idle) idle.hidden = false;
+    return;
+  }
+  host.hidden = false;
+  if(idle) idle.hidden = true;
+
+  host.innerHTML = LAST_REPORT.kind === 'add'
+    ? addReportHtml(LAST_REPORT)
+    : removeReportHtml(LAST_REPORT);
+}
+
+function addReportHtml(report){
+  const placed = report.placed;
+  const rejected = report.rejected;
+  const volumes = placed.concat(rejected).map(row => row.unit.volume);
+  const biggest = volumes.length ? Math.max(...volumes) : 0;
+  const smallest = volumes.length ? Math.min(...volumes) : 0;
+
+  const rows = placed.map(row => `
+    <div class="rep-row">
+      <span class="rep-n">#${row.queuePosition}</span>
+      <span class="rep-sku">${row.unit.sku}<em>${row.unit.volume} L · ${row.unit.weight} kg</em></span>
+      <span class="rep-arrow">→</span>
+      <span class="rep-slot">${row.slotId}<em>${row.rack} · ${dockLabel(row.distance)}</em></span>
+      <span class="rep-rule ${row.why.rule === 'Velocity' ? 'vel' : 'fit'}">${row.why.rule}</span>
+      <span class="rep-left">${row.why.leftover} L spare</span>
+    </div>`).join('');
+
+  const refusals = rejected.length ? `
+    <div class="rep-sub">Could not be placed</div>
+    ${rejected.map(row => `
+      <div class="rep-row bad">
+        <span class="rep-n">#${row.queuePosition}</span>
+        <span class="rep-sku">${row.unit.sku}<em>${row.unit.volume} L · ${row.unit.weight} kg</em></span>
+        <span class="rep-arrow">✕</span>
+        <span class="rep-slot">Waiting queue<em>retried automatically on the next removal</em></span>
+        <span class="rep-rule stop">Refused</span>
+        <span class="rep-left">${row.reason}</span>
+      </div>`).join('')}` : '';
+
+  // One line per distinct reason, so the panel explains itself
+  // without repeating the same sentence twelve times.
+  const reasons = [];
+  placed.forEach(row => {
+    if(!reasons.includes(row.why.text)) reasons.push(row.why.text);
+  });
+
+  const why = reasons.length ? `
+    <div class="rep-sub">Why the engine picked those slots</div>
+    <ul class="rep-why">
+      ${reasons.slice(0, 6).map(text => `<li>${text}</li>`).join('')}
+    </ul>` : '';
+
+  const firstSlot = placed && placed[0] ? placed[0].slotId : '';
+  return `
+    <div class="rep-head">
+      <div>
+        <h4>Allocation run — ${report.sku}</h4>
+        <div class="rep-meta">${report.qty} unit${report.qty > 1 ? 's' : ''} sorted largest first, then each one took the best-ranked slot that would accept it.</div>
+      </div>
+      <button class="btn" type="button" onclick="goToFloorAndHighlight('${firstSlot}')">See it on the floor</button>
+    </div>
+
+    <div class="rep-chips">
+      <span class="chip good"><b>${placed.length}</b> placed</span>
+      <span class="chip ${rejected.length ? 'bad' : ''}"><b>${rejected.length}</b> waiting</span>
+      <span class="chip"><b>${biggest === smallest ? biggest + ' L' : smallest + '–' + biggest + ' L'}</b> unit volume</span>
+      <span class="chip"><b>${report.velocity}</b> mover</span>
+      ${report.fragile ? '<span class="chip warn"><b>Fragile</b> — needs its own slot</span>' : ''}
+    </div>
+
+    <div class="rep-step">
+      <b>Step 1 — decreasing.</b> The batch is sorted largest volume first, so the awkward units get the pick of the shelves while space is still open.
+      <b>Step 2 — first fit.</b> For each unit the engine filters to slots that pass the volume, weight and fragility checks, ranks what is left, and takes the first.
+    </div>
+
+    <div class="rep-rows">
+      ${rows}
+      ${refusals}
+    </div>
+    ${why}`;
+}
+
+function removeReportHtml(report){
+  const moved = report.reallocatedDetail || [];
+
+  const movedRows = moved.length ? `
+    <div class="rep-sub">Reallocation — units that were waiting and now have a slot</div>
+    ${moved.map(row => `
+      <div class="rep-row">
+        <span class="rep-n">#${row.queuePosition}</span>
+        <span class="rep-sku">${row.unit.sku}<em>${row.unit.volume} L · ${row.unit.weight} kg</em></span>
+        <span class="rep-arrow">→</span>
+        <span class="rep-slot">${row.slotId}<em>${row.rack} · ${dockLabel(row.distance)}</em></span>
+        <span class="rep-rule ${row.why.rule === 'Velocity' ? 'vel' : 'fit'}">${row.why.rule}</span>
+        <span class="rep-left">${row.why.leftover} L spare</span>
+      </div>`).join('')}`
+    : `<div class="rep-none">Nothing was waiting for space, so there was nothing to reallocate. The freed room stays open for the next putaway.</div>`;
+
+  return `
+    <div class="rep-head">
+      <div>
+        <h4>Removal — ${report.removed} × ${report.sku} from ${report.slotId}</h4>
+        <div class="rep-meta">Removing stock frees capacity, so the engine immediately retries everything sitting in the waiting queue.</div>
+      </div>
+      <button class="btn" type="button" data-goto-pane="floor">See it on the floor</button>
+    </div>
+
+    <div class="rep-chips">
+      <span class="chip good"><b>${report.removed}</b> removed</span>
+      <span class="chip"><b>${report.freedVolume} L</b> freed</span>
+      <span class="chip"><b>${report.freedWeight} kg</b> off the shelf</span>
+      <span class="chip"><b>${report.slotId}</b> now ${report.slotFillNow}% full</span>
+      <span class="chip ${moved.length ? 'good' : ''}"><b>${moved.length}</b> reallocated</span>
+    </div>
+
+    <div class="rep-rows">
+      ${movedRows}
+    </div>`;
+}
+
+function timeAgo(timestamp){
+  const seconds = Math.floor((Date.now() - timestamp) / 1000);
+  if(seconds < 60) return 'just now';
+  const minutes = Math.floor(seconds / 60);
+  if(minutes < 60) return minutes + 'm ago';
+  const hours = Math.floor(minutes / 60);
+  if(hours < 24) return hours + 'h ago';
+  return Math.floor(hours / 24) + 'd ago';
+}
+
+function setText(id, value){
+  const node = document.getElementById(id);
+  if(node) node.textContent = value;
+}
