@@ -576,6 +576,95 @@
       <span>🖱 Drag to orbit · ⚙ Scroll to zoom · <kbd>Space</kbd> 360° spin · <kbd>1-4</kbd> Presets · <kbd>R</kbd> Reset</span>
     </div>
 
+    <!-- 3. Minimalist Floating Controls (Bottom Center) -->
+    <div class="floating-controls">
+      <!-- Camera Angle Presets -->
+      <div class="ctrl-cluster">
+        <button class="btn-tool active" id="btnReset3D" type="button" title="Isometric 3D View (1)">Isometric</button>
+        <button class="btn-tool" id="btnTop3D" type="button" title="Top Plan View (2)">Top</button>
+        <button class="btn-tool" id="btnSide3D" type="button" title="Side Profile View (3)">Side</button>
+        <button class="btn-tool" id="btnFront3D" type="button" title="Front Dock View (4)">Front</button>
+      </div>
+
+      <div class="ctrl-sep"></div>
+
+      <!-- Turntable Spin & Degree Slider -->
+      <div class="ctrl-cluster">
+        <button class="btn-tool" id="btnAutoRotate360" type="button" title="Continuous 360° Turntable Spin (Space)">
+          <span class="spin-ico">⟳</span> Auto 360°
+        </button>
+        <div class="slider-cluster">
+          <label for="rot360Slider">Angle:</label>
+          <input type="range" id="rot360Slider" min="0" max="360" value="328" step="1">
+          <span class="deg-box" id="rot360Val">328°</span>
+        </div>
+      </div>
+
+      <div class="ctrl-sep"></div>
+
+      <!-- Zoom Controls -->
+      <div class="ctrl-cluster">
+        <button class="btn-tool" id="btnZoomOut" type="button" title="Zoom Out (−)">−</button>
+        <button class="btn-tool" id="btnZoomReset" type="button" title="Reset Viewport (R)"><span id="zoomLevel">100%</span></button>
+        <button class="btn-tool" id="btnZoomIn" type="button" title="Zoom In (+)">+</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="js/api-config.js"></script>
+<script src="js/floor.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async function(){
+  const activeId = activeWarehouseId() || 'WH-MOH';
+  WAREHOUSE = loadWarehouse(activeId);
+  const info = warehouseInfo(activeId);
+
+  // Set titles
+  const nameEl = document.getElementById('whName');
+  const badgeEl = document.getElementById('whBadge');
+  if(nameEl) nameEl.textContent = (info ? info.name : WAREHOUSE.name);
+  if(badgeEl) badgeEl.textContent = activeId;
+
+  // Preserve admin view mode on return link if arriving from company admin
+  const returnLink = document.querySelector('a[href="warehouse-floor.html"]');
+  if(returnLink){
+    const isAdm = (typeof isCompanyAdminView === 'function' && isCompanyAdminView()) ||
+                  sessionStorage.getItem('nexvault-admin-view') === 'true' ||
+                  new URLSearchParams(window.location.search).get('view') === 'admin';
+    if(isAdm){
+      returnLink.href = 'warehouse-floor.html?view=admin';
+    }
+  }
+
+  // Render Initial Stats & 3D Model
+  updateHeaderStats();
+  render3D();
+  init3DRotation();
+  initHoverCard();
+  initCSVExport();
+
+  // Asynchronously synchronize live state directly from MongoDB Atlas Cloud
+  await syncFromCloud(activeId);
+  render3D();
+  updateHeaderStats();
+
+  // Sync Button with MongoDB Atlas
+  const syncBtn = document.getElementById('btnSync');
+  const syncIco = document.getElementById('syncIco');
+  if(syncBtn){
+    syncBtn.addEventListener('click', async function(){
+      if(syncIco) syncIco.style.transform = 'rotate(360deg)';
+      syncBtn.textContent = 'Syncing...';
+      await syncFromCloud(activeId);
+      render3D();
+      updateHeaderStats();
+      syncBtn.textContent = '✓ Synced with Cloud';
+      setTimeout(() => { syncBtn.innerHTML = '<span id="syncIco">⟳</span> Sync'; }, 1200);
+    });
+  }
+});
+
 
 </body>
 </html>
