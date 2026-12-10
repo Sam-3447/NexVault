@@ -2116,3 +2116,153 @@ function initialsOf(text){
     .map(word => word[0].toUpperCase())
     .join('');
 }
+
+function initAddForm(){
+  const form = document.getElementById('addForm');
+  if(!form) return;
+
+  form.addEventListener('submit', function(event){
+    event.preventDefault();
+
+    if(isCompanyAdminView()){
+      showResult('bad', 'Action Restricted', 'Stock putaway and allocation are restricted to floor supervisors.');
+      return;
+    }
+
+    const rawSku = value('inSku');
+    const entry = {
+      sku: (rawSku || ('SKU-' + Math.floor(10000 + Math.random() * 90000))).toUpperCase(),
+      name: value('inName') || 'Unnamed stock',
+      l: Number(value('inL') || 60),
+      w: Number(value('inW') || 40),
+      h: Number(value('inH') || 35),
+      weight: Number(value('inWeight') || 14),
+      velocity: value('inVelocity') || 'medium',
+      fragile: document.getElementById('inFragile') ? document.getElementById('inFragile').checked : false,
+      qty: Math.max(1, Math.min(40, Number(value('inQty') || 1)))
+    };
+
+    const problem = validateEntry(entry);
+    if(problem){
+      showResult('bad', problem, '');
+      return;
+    }
+
+    const result = addStock(WAREHOUSE, entry);
+    LAST_PLACED_SLOTS = result.placed.map(item => item.slotId);
+
+    // Sync allocation with backend Express API: POST /api/warehouse/allocate
+    try {
+      const allocateUrl = typeof getApiUrl === 'function' ? getApiUrl('/api/warehouse/allocate') : '/api/warehouse/allocate';
+      const session = (function(){ try { return JSON.parse(localStorage.getItem(FLOOR_KEYS.session)); } catch(e){ return null; } })();
+      const currentWh = (typeof activeWarehouseId === 'function' ? activeWarehouseId() : 'WH-MOH') || 'WH-MOH';
+      const whMeta = typeof warehouseInfo === 'function' ? warehouseInfo(currentWh) : null;
+      const currentCompany = (session && session.company) || (whMeta && whMeta.company) || '';
+
+      fetch(allocateUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          warehouseId: currentWh,
+          companyName: currentCompany,
+          item: entry
+        })
+      })
+      .then(res => res.json())
+      .then(data => {
+        if(data && data.success){
+          console.log(`[Backend Sync] Stored allocation ${data.allocationRef} in MongoDB Atlas`);
+        }
+      })
+      .catch(err => console.warn('[Backend Note] Local offline fallback active:', err.message));
+    } catch(fetchErr) {
+      // Graceful offline fallback
+    }
+
+    LAST_REPORT = {
+      kind: 'add',
+      sku: entry.sku,
+      qty: entry.qty,
+      velocity: entry.velocity,
+      fragile: entry.fragile,
+      placed: result.placed,
+      rejected: result.rejected
+    };
+
+    renderAll();
+
+    const placedText = result.placed.length
+      ? groupPlacements(result.placed)
+      : '';
+
+    const firstSlot = result.placed[0]?.slotId || '';
+    const viewBtn = firstSlot
+      ? `<button type="button" class="btn" style="padding:3px 10px; font-size:11px; margin-left:8px; cursor:pointer;" onclick="goToFloorAndHighlight('${firstSlot}')">View on Floor →</button>`
+      : '';
+
+    if(result.rejected.length === 0){
+      showResult('good',
+        `Placed ${result.placed.length} × ${entry.sku}`,
+        placedText + (viewBtn ? ' &nbsp;·&nbsp; ' + viewBtn : ''));
+    }else if(result.placed.length === 0){
+      showResult('bad',
+        `Could not place ${entry.sku}`,
+        result.rejected[0].reason + '. Units are waiting in the queue.');
+    }else{
+      showResult('warn',
+        `Placed ${result.placed.length}, ${result.rejected.length} waiting`,
+        placedText + ' · ' + result.rejected[0].reason + (viewBtn ? ' &nbsp;·&nbsp; ' + viewBtn : ''));
+    }
+
+    form.reset();
+    if(document.getElementById('inL')) document.getElementById('inL').value = 60;
+    if(document.getElementById('inW')) document.getElementById('inW').value = 40;
+    if(document.getElementById('inH')) document.getElementById('inH').value = 35;
+    if(document.getElementById('inWeight')) document.getElementById('inWeight').value = 14;
+    if(document.getElementById('inQty')) document.getElementById('inQty').value = 1;
+  });
+}
+
+function groupPlacements(placed){
+  const bySlot = {};
+  placed.forEach(item => {
+    bySlot[item.slotId] = (bySlot[item.slotId] || 0) + 1;
+  });
+  return Object.keys(bySlot)
+    .map(slotId => `${slotId} (${bySlot[slotId]})`)
+    .join(', ');
+}
+
+function validateEntry(entry){
+  if(!entry.sku) return 'Enter a SKU.';
+  if(!entry.l || !entry.w || !entry.h) return 'Enter all three dimensions in cm.';
+  if(entry.l <= 0 || entry.w <= 0 || entry.h <= 0) return 'Dimensions must be greater than zero.';
+  if(!entry.weight || entry.weight <= 0) return 'Enter a weight in kg.';
+  if(!entry.qty || entry.qty < 1) return 'Enter a quantity of at least 1.';
+  if(entry.qty > 40) return 'Add 40 units or fewer at a time.';
+  return null;
+}
+
+function initRemoveForm(){
+  const form = document.getElementById('removeForm');
+  if(!form) return;
+
+  form.addEventListener('submit', function(event){
+    event.preventDefault();
+
+    if(isCompanyAdminView()){
+      showResult('bad', 'Action Restricted', 'Stock picking and deallocation are restricted to floor supervisors.');
+      return;
+    }
+
+    const slotId = value('outSlot');
+    const sku = value('outSku');
+    const qty = Number(value('outQty'));
+
+    if(!slotId || !sku || !qty){
+      showResult('bad', 'Fill in the slot, SKU and quantity.', '');
+      return;
+    }
+
+    const result = removeStock(WAREHOUSE, slotId, sku, qty);
+
