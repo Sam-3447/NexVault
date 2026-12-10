@@ -163,6 +163,111 @@
     background: #1d4ed8;
   }
 
+  /* =========================================================================
+     2. 3D VIEWPORT CANVAS (Full Viewport, Immersive, Smooth)
+     ========================================================================= */
+  .stage-wrap.viewport-studio {
+    flex: 1;
+    width: 100vw;
+    height: calc(100vh - 52px);
+    position: relative;
+    overflow: hidden;
+    background: radial-gradient(circle at 50% 35%, #151922 0%, #0a0c10 75%, #050608 100%);
+    cursor: grab;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    perspective: 1400px;
+    padding: 0;
+  }
+  .stage-wrap.viewport-studio:active { cursor: grabbing; }
+
+  /* Architectural drafting grid */
+  .stage-wrap.viewport-studio::before {
+    content: "";
+    position: absolute;
+    inset: -60%;
+    background-image: 
+      linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
+    background-size: 38px 38px;
+    transform: rotateX(60deg);
+    pointer-events: none;
+  }
+
+  /* =========================================================================
+     3. FLOATING CAMERA CONTROL BAR (Minimalist Studio Bar, Bottom Center)
+     ========================================================================= */
+  .floating-controls {
+    position: absolute;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    background: rgba(18, 22, 31, 0.95);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 5px 10px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.6);
+  }
+
+  .ctrl-cluster {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .ctrl-sep {
+    width: 1px;
+    height: 18px;
+    background: var(--border-color);
+  }
+
+  .btn-tool {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-muted);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 5px 9px;
+    border-radius: 4px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s ease;
+  }
+  .btn-tool:hover {
+    color: #fff;
+    background: #232a39;
+  }
+  .btn-tool.active {
+    background: #2563eb;
+    color: #ffffff !important;
+    border-color: #3b82f6;
+  }
+
+  .slider-cluster {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    font-size: 11px;
+  }
+  .slider-cluster input[type="range"] {
+    width: 85px;
+    cursor: pointer;
+  }
+  .deg-box {
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-weight: 700;
+    color: #38bdf8;
+    min-width: 32px;
+    text-align: center;
+  }
+
 
 </body>
 </html>
