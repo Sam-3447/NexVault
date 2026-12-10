@@ -478,6 +478,104 @@
       width: 50px;
     }
   }
+</style>
+</head>
+<body>
+
+<div class="studio-layout">
+  <!-- 1. Top Application Bar -->
+  <header class="top-bar">
+    <div class="top-left">
+      <div class="brand-sq">N</div>
+      <div class="brand-title">
+        NEXVAULT
+        <span class="breadcrumb-sep">/</span>
+        <span id="whName">Warehouse in 3D</span>
+      </div>
+      <span class="warehouse-pill" id="whBadge">WH-MOH</span>
+    </div>
+
+    <!-- Live Floor Telemetry Stats -->
+    <div class="top-stats">
+      <div class="top-stat-item">
+        <span class="val" id="statCap">—%</span>
+        <span class="lbl">Capacity</span>
+      </div>
+      <div class="top-stat-item">
+        <span class="val" id="statSlots">—</span>
+        <span class="lbl">Slots</span>
+      </div>
+      <div class="top-stat-item">
+        <span class="val" id="statEmpty">—</span>
+        <span class="lbl">Empty</span>
+      </div>
+      <div class="top-stat-item">
+        <span class="val" id="statLitres">— L</span>
+        <span class="lbl">Volume</span>
+      </div>
+    </div>
+
+    <!-- Top Right Action Controls -->
+    <div class="top-right">
+      <button class="btn-bar export-csv" id="btnExportCSV" type="button" title="Download warehouse inventory manifest spreadsheet">
+        📥 <span class="csv-txt">Export </span>CSV
+      </button>
+
+      <button class="btn-bar" id="btnSync" type="button" title="Re-fetch live floor allocations">
+        <span id="syncIco">⟳</span> Sync
+      </button>
+
+      <a class="btn-bar primary" href="warehouse-floor.html" title="Return to 2D operational floor plan">
+        ← Floor Plan
+      </a>
+    </div>
+  </header>
+
+  <!-- 2. Full 3D Viewport Studio -->
+  <div class="stage-wrap viewport-studio" id="stageWrap3D">
+    <div class="stage" id="stage3d"></div>
+
+    <!-- Floating Slot Inspection Popover (Top Right) -->
+    <div class="telemetry-card hidden" id="slotCard">
+      <div class="tel-head">
+        <span class="tel-slot-id" id="cardSlotId">A-1-1</span>
+        <span class="tel-status-badge vacant" id="cardSlotBadge">Empty</span>
+        <button id="cardCloseBtn" type="button" style="background:none; border:none; color:var(--text-muted); font-size:14px; cursor:pointer; padding:0 4px; line-height:1;" aria-label="Close">✕</button>
+      </div>
+      <div class="tel-meta-row" id="cardSlotMeta">
+        Rack A · Bay 1 · Level 1 · Fast Pick
+      </div>
+
+      <div class="tel-bar-group">
+        <div class="tel-bar-header">
+          <span>Volume Fill:</span>
+          <b id="cardFillVal">0% (0 / 500 L)</b>
+        </div>
+        <div class="tel-bar-track">
+          <div class="tel-bar-fill" id="cardFillBar" style="width:0%;"></div>
+        </div>
+      </div>
+
+      <div class="tel-bar-group">
+        <div class="tel-bar-header">
+          <span>Weight Load:</span>
+          <b id="cardWeightVal">0 / 60 kg</b>
+        </div>
+        <div class="tel-bar-track">
+          <div class="tel-bar-fill" id="cardWeightBar" style="width:0%; background:#16a34a;"></div>
+        </div>
+      </div>
+
+      <div class="tel-items-box" id="cardItems">
+        Position is open for inbound stock.
+      </div>
+    </div>
+
+    <!-- Bottom Left Shortcuts Guide -->
+    <div class="shortcuts-hint">
+      <span>🖱 Drag to orbit · ⚙ Scroll to zoom · <kbd>Space</kbd> 360° spin · <kbd>1-4</kbd> Presets · <kbd>R</kbd> Reset</span>
+    </div>
+
 
 </body>
 </html>
