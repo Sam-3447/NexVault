@@ -1964,3 +1964,155 @@ function applyAdminViewRestrictions(){
     demoBanner.innerHTML = 'Viewing live floor in <b>Enterprise Admin mode</b> (View-only). Stock editing is restricted to on-site supervisors. <a href="company-dashboard.html" style="margin-left:8px; font-weight:600; color:inherit; text-decoration:underline;">← Return to Facility Ledger</a>';
   }
 }
+
+document.addEventListener('DOMContentLoaded', async function(){
+  // floor.js is also loaded by the warehouse picker and the company
+  // dashboard, neither of which has a rack list. Nothing below applies
+  // on those pages.
+  if(!document.getElementById('racks')) return;
+
+  const session = (function(){ try { return JSON.parse(localStorage.getItem(FLOOR_KEYS.session)); } catch(e){ return null; } })();
+  if(session && session.company && typeof syncWarehousesForCompany === 'function'){
+    try {
+      await syncWarehousesForCompany(session.company);
+    } catch(e){}
+  }
+
+  if(!guardWarehouseAccess()) return;
+  guardSession();
+  applyAdminViewRestrictions();
+
+  WAREHOUSE = loadWarehouse(activeWarehouseId());
+  renderAll();
+
+  initTabs();
+  initAddForm();
+  initRemoveForm();
+  initFilters();
+  initSearch();
+  initModals();
+  initSlotInspector();
+  initReset();
+  initChangeWarehouse();
+
+  if(activePane === 'threed'){
+    render3D();
+  }
+});
+
+/* ---------------------------------------------------------------
+   NAVBAR TABS
+   One job per pane, so the supervisor is never looking at the whole
+   application at once. Every pane stays in the DOM and is shown or
+   hidden, which is why the renderers can keep writing to all of them.
+   --------------------------------------------------------------- */
+function initTabs(){
+  document.querySelectorAll('[data-pane]').forEach(link => {
+    link.addEventListener('click', function(){
+      showPane(link.dataset.pane);
+    });
+  });
+
+  // "See it on the floor" inside the allocation report, and any other
+  // in-page jump. Delegated, because the report is redrawn constantly.
+  document.addEventListener('click', function(event){
+    const jump = event.target.closest('[data-goto-pane]');
+    if(jump) showPane(jump.dataset.gotoPane);
+  });
+
+  showPane(activePane);
+}
+
+function showPane(name){
+  if(isCompanyAdminView() && (name === 'stock' || name === 'optimizer' || name === 'reports')){
+    name = 'floor';
+  }
+
+  activePane = name;
+
+  document.querySelectorAll('[data-pane]').forEach(link => {
+    link.classList.toggle('on', link.dataset.pane === name);
+  });
+  document.querySelectorAll('[data-pane-body]').forEach(pane => {
+    pane.classList.toggle('on', pane.dataset.paneBody === name);
+  });
+
+  if(name === 'threed'){
+    render3D();
+  } else {
+    if(typeof stopAutoRotate360 === 'function') stopAutoRotate360();
+  }
+
+  // The search box only filters the rack list, so it belongs to the
+  // floor view and is hidden everywhere else.
+  const search = document.getElementById('floorSearch');
+  if(search) search.style.visibility = (name === 'floor') ? 'visible' : 'hidden';
+
+  window.scrollTo(0, 0);
+}
+
+/* A supervisor reaches this page by picking a warehouse and entering
+   its passcode. Landing here without doing that sends them back. */
+function guardWarehouseAccess(){
+  const id = activeWarehouseId();
+  const unlocked = localStorage.getItem(FLOOR_KEYS.unlocked);
+  if(id && (unlocked === id || isCompanyAdminView()) && warehouseInfo(id)){
+    return true;
+  }
+  if(isCompanyAdminView()){
+    window.location.href = 'company-dashboard.html';
+    return false;
+  }
+  window.location.href = 'warehouse-select.html';
+  return false;
+}
+
+function initChangeWarehouse(){
+  const button = document.getElementById('changeWarehouse');
+  if(!button) return;
+  button.addEventListener('click', function(){
+    if(isCompanyAdminView()){
+      window.location.href = 'company-dashboard.html';
+      return;
+    }
+    localStorage.removeItem(FLOOR_KEYS.unlocked);
+    localStorage.removeItem(FLOOR_KEYS.active);
+    window.location.href = 'warehouse-select.html';
+  });
+}
+
+/* Only a signed-in supervisor should reach this page. Opening the
+   file directly still works, but it says so. */
+function guardSession(){
+  let session = null;
+  try{
+    session = JSON.parse(localStorage.getItem(FLOOR_KEYS.session));
+  }catch(err){
+    session = null;
+  }
+
+  const banner = document.getElementById('demoBanner');
+  const who = document.getElementById('whoAmI');
+
+  if(session && session.company){
+    if(who){
+      who.textContent = initialsOf(session.company);
+      who.title = isCompanyAdminView()
+        ? `${session.company} (Company Admin — View Only) — Return to Ledger`
+        : `${session.company} — sign out`;
+    }
+    if(banner) banner.hidden = true;
+  }else{
+    if(banner) banner.hidden = false;
+    if(who) who.textContent = isCompanyAdminView() ? 'AD' : '—';
+  }
+}
+
+function initialsOf(text){
+  return text
+    .split(/\s+/)
+    .filter(word => /[a-z]/i.test(word))
+    .slice(0, 2)
+    .map(word => word[0].toUpperCase())
+    .join('');
+}
