@@ -2409,3 +2409,155 @@ function initModals(){
     });
   }
 }
+
+let stopAutoRotate360 = null;
+
+function init3DRotation(){
+  const stage = document.getElementById('stage3d');
+  const stageWrap = document.getElementById('stageWrap3D') || document.querySelector('.stage-wrap, .v-stage-wrap');
+  const btnAuto = document.getElementById('btnAutoRotate360');
+  const slider = document.getElementById('rot360Slider');
+  const sliderVal = document.getElementById('rot360Val');
+
+  if(!stageWrap || !stage) return;
+
+  let isDragging = false;
+  let startX = 0, startY = 0;
+  let rotX = 56, rotZ = 328;
+  let isAutoSpinning = false;
+  let animId = null;
+
+  let zoom = 1.0;
+  const zoomInBtn = document.getElementById('btnZoomIn');
+  const zoomOutBtn = document.getElementById('btnZoomOut');
+  const zoomVal = document.getElementById('zoomLevel');
+
+  function updateTransform(){
+    stage.style.transform = `scale(${zoom}) rotateX(${rotX}deg) rotateZ(${rotZ}deg)`;
+    const norm = Math.round(((rotZ % 360) + 360) % 360);
+    if(slider) slider.value = norm;
+    if(sliderVal) sliderVal.textContent = norm + '°';
+    if(zoomVal) zoomVal.textContent = Math.round(zoom * 100) + '%';
+  }
+
+  function stopSpin(){
+    if(isAutoSpinning){
+      isAutoSpinning = false;
+      if(animId) cancelAnimationFrame(animId);
+      animId = null;
+      stage.classList.remove('no-transition');
+      if(btnAuto){
+        btnAuto.classList.remove('active');
+        btnAuto.innerHTML = '<span class="spin-ico">⟳</span> Auto 360°';
+      }
+    }
+  }
+
+  function startSpin(){
+    if(isAutoSpinning) return;
+    isAutoSpinning = true;
+    stage.classList.add('no-transition');
+    if(btnAuto){
+      btnAuto.classList.add('active');
+      btnAuto.innerHTML = '<span class="spin-ico">⟳</span> Spinning 360°';
+    }
+    function frame(){
+      if(!isAutoSpinning) return;
+      rotZ = (rotZ + 0.35) % 360;
+      updateTransform();
+      animId = requestAnimationFrame(frame);
+    }
+    animId = requestAnimationFrame(frame);
+  }
+
+  stopAutoRotate360 = stopSpin;
+
+  if(btnAuto){
+    btnAuto.addEventListener('click', function(){
+      if(isAutoSpinning){
+        stopSpin();
+      }else{
+        startSpin();
+      }
+    });
+  }
+
+  if(slider){
+    slider.addEventListener('input', function(){
+      stopSpin();
+      stage.classList.add('no-transition');
+      rotZ = Number(slider.value);
+      Object.keys(presetBtns).forEach(other => {
+        const otherBtn = document.getElementById(other);
+        if(otherBtn) otherBtn.classList.remove('active');
+      });
+      updateTransform();
+    });
+    slider.addEventListener('change', function(){
+      stage.classList.remove('no-transition');
+    });
+  }
+
+  const presetBtns = {
+    btnReset3D: { x: 56, z: 328 }, // Isometric 3D angled view
+    btnTop3D:   { x: 0,  z: 0 },   // Top plan view looking straight down from ceiling
+    btnSide3D:  { x: 70, z: 0 },   // Side profile view of the racks
+    btnFront3D: { x: 70, z: 270 }  // Front view facing into the loading dock and aisles
+  };
+
+  Object.keys(presetBtns).forEach(id => {
+    const btn = document.getElementById(id);
+    if(btn){
+      btn.addEventListener('click', function(){
+        stopSpin();
+        stage.classList.remove('no-transition');
+        rotX = presetBtns[id].x;
+        rotZ = presetBtns[id].z;
+        Object.keys(presetBtns).forEach(other => {
+          const otherBtn = document.getElementById(other);
+          if(otherBtn) otherBtn.classList.toggle('active', other === id);
+        });
+        updateTransform();
+      });
+    }
+  });
+
+  if(zoomInBtn){
+    zoomInBtn.addEventListener('click', function(){
+      stage.classList.remove('no-transition');
+      zoom = Math.min(2.4, Math.round((zoom + 0.15) * 100) / 100);
+      updateTransform();
+    });
+  }
+  if(zoomOutBtn){
+    zoomOutBtn.addEventListener('click', function(){
+      stage.classList.remove('no-transition');
+      zoom = Math.max(0.45, Math.round((zoom - 0.15) * 100) / 100);
+      updateTransform();
+    });
+  }
+
+  const zoomResetBtn = document.getElementById('btnZoomReset');
+  if(zoomResetBtn){
+    zoomResetBtn.addEventListener('click', function(){
+      stage.classList.remove('no-transition');
+      zoom = 1.0;
+      rotX = 56;
+      rotZ = 328;
+      updateTransform();
+    });
+  }
+
+  stageWrap.addEventListener('wheel', function(e){
+    e.preventDefault();
+    stage.classList.add('no-transition');
+    if(e.deltaY < 0){
+      zoom = Math.min(2.4, Math.round((zoom + 0.08) * 100) / 100);
+    }else{
+      zoom = Math.max(0.45, Math.round((zoom - 0.08) * 100) / 100);
+    }
+    updateTransform();
+  }, { passive: false });
+
+  stageWrap.style.cursor = 'grab';
+
