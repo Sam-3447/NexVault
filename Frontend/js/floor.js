@@ -2561,3 +2561,159 @@ function init3DRotation(){
 
   stageWrap.style.cursor = 'grab';
 
+  // Mouse Dragging (360° yaw + pitch)
+  stageWrap.addEventListener('mousedown', function(e){
+    if(e.target.closest('.rack-key') || e.target.closest('button') || e.target.closest('input')) return;
+    stopSpin();
+    stage.classList.add('no-transition');
+    isDragging = true;
+    startX = e.clientX;
+    startY = e.clientY;
+    stageWrap.style.cursor = 'grabbing';
+  });
+
+  window.addEventListener('mousemove', function(e){
+    if(!isDragging) return;
+    const dx = e.clientX - startX;
+    const dy = e.clientY - startY;
+    startX = e.clientX;
+    startY = e.clientY;
+    rotZ = (rotZ + dx * 0.45) % 360;
+    rotX = Math.max(0, Math.min(88, rotX - dy * 0.45));
+    updateTransform();
+  });
+
+  window.addEventListener('mouseup', function(){
+    if(isDragging){
+      isDragging = false;
+      stageWrap.style.cursor = 'grab';
+      stage.classList.remove('no-transition');
+    }
+  });
+
+  // Touch Dragging for mobile / trackpad touch events
+  stageWrap.addEventListener('touchstart', function(e){
+    if(e.touches.length !== 1) return;
+    if(e.target.closest('.rack-key') || e.target.closest('button') || e.target.closest('input')) return;
+    stopSpin();
+    stage.classList.add('no-transition');
+    isDragging = true;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+  }, { passive: true });
+
+  stageWrap.addEventListener('touchmove', function(e){
+    if(!isDragging || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    rotZ = (rotZ + dx * 0.45) % 360;
+    rotX = Math.max(0, Math.min(88, rotX - dy * 0.45));
+    updateTransform();
+  }, { passive: true });
+
+  stageWrap.addEventListener('touchend', function(){
+    isDragging = false;
+    stage.classList.remove('no-transition');
+  }, { passive: true });
+
+  // Keyboard navigation shortcuts
+  window.addEventListener('keydown', function(e){
+    if(e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if(e.code === 'Space'){
+      e.preventDefault();
+      if(isAutoSpinning) stopSpin(); else startSpin();
+    }else if(e.key === '1'){
+      const b = document.getElementById('btnReset3D');
+      if(b) b.click();
+    }else if(e.key === '2'){
+      const b = document.getElementById('btnTop3D');
+      if(b) b.click();
+    }else if(e.key === '3'){
+      const b = document.getElementById('btnSide3D');
+      if(b) b.click();
+    }else if(e.key === '4'){
+      const b = document.getElementById('btnFront3D');
+      if(b) b.click();
+    }else if(e.key === '+' || e.key === '='){
+      if(zoomInBtn) zoomInBtn.click();
+    }else if(e.key === '-'){
+      if(zoomOutBtn) zoomOutBtn.click();
+    }else if(e.key.toLowerCase() === 'r'){
+      if(zoomResetBtn) zoomResetBtn.click();
+    }
+  });
+
+  updateTransform();
+}
+
+/* Rebuild the floor from scratch — useful before a demo. */
+function initReset(){
+  const button = document.getElementById('resetFloor');
+  if(!button) return;
+  button.addEventListener('click', async function(){
+    if(isCompanyAdminView()){
+      alert('Floor reset is restricted in Company Admin view-only mode.');
+      return;
+    }
+    try{
+      const resetUrl = typeof getApiUrl === 'function' ? getApiUrl('/api/warehouse/reset') : '/api/warehouse/reset';
+      await fetch(resetUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ warehouseId: WAREHOUSE.id })
+      });
+    }catch(err){
+      console.warn('[MongoDB Atlas Reset Note]', err.message);
+    }
+    localStorage.removeItem(storageKeyFor(WAREHOUSE.id));
+    await syncFromCloud(activeWarehouseId());
+    LAST_REPORT = null;
+    renderAll();
+    showResult('good', 'Floor reset to seed stock', 'The warehouse map was rebuilt and synchronized with MongoDB Atlas.');
+  });
+}
+
+/* =====================================================================
+   INTERACTIVE SLOT INSPECTOR & STOCK RELOCATION
+   ===================================================================== */
+let currentInspectSlotId = null;
+
+function findSlotWithRack(slotId){
+  if(!WAREHOUSE || !WAREHOUSE.racks) return null;
+  for(const rack of WAREHOUSE.racks){
+    const s = rack.slots.find(slot => slot.id === slotId);
+    if(s) return { slot: s, rack };
+  }
+  return null;
+}
+
+function openSlotInspector(slotId){
+  const found = findSlotWithRack(slotId);
+  if(!found) return;
+
+  const { slot, rack } = found;
+  currentInspectSlotId = slot.id;
+
+  const modal = document.getElementById('modalSlotInspector');
+  if(!modal) return;
+
+  // Header Details
+  const inspSlotId = document.getElementById('inspSlotId');
+  const inspRackName = document.getElementById('inspRackName');
+  const inspMeta = document.getElementById('inspMeta');
+
+  if(inspSlotId) inspSlotId.textContent = slot.id;
+  if(inspRackName) inspRackName.textContent = `${rack.name || 'Rack ' + rack.id} · ${rack.zone || 'General'}`;
+  if(inspMeta) inspMeta.textContent = `Distance from dock: ${rack.distanceFromDock || 1} (${dockLabel(rack.distanceFromDock || 1)}) · Level ${slot.level || 1} · Bay ${slot.bay || 1}`;
+
+  // Capacity calculations
+  const volUsed = Math.round(usedVolume(slot));
+  const volMax = slot.maxVolume || 800;
+  const volPct = Math.min(100, Math.round((volUsed / volMax) * 100));
+
+  const wtUsed = Math.round(usedWeight(slot));
+  const wtMax = slot.maxWeight || 400;
+  const wtPct = Math.min(100, Math.round((wtUsed / wtMax) * 100));
+
