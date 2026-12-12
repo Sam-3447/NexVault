@@ -2873,3 +2873,154 @@ function initSlotInspector(){
     }
   });
 
+  // Close button
+  const closeBtn = document.getElementById('btnCloseInspector');
+  const modal = document.getElementById('modalSlotInspector');
+  if(closeBtn && modal){
+    closeBtn.addEventListener('click', function(){
+      modal.classList.remove('on');
+    });
+  }
+
+  // Transfer Form Submit
+  const transferForm = document.getElementById('transferForm');
+  const feedback = document.getElementById('transferFeedback');
+  const btnConfirm = document.getElementById('btnConfirmTransfer');
+  const btnQuickPick = document.getElementById('btnQuickPick');
+
+  if(transferForm){
+    transferForm.addEventListener('submit', async function(e){
+      e.preventDefault();
+      if(isCompanyAdminView()){
+        showTransferAlert('bad', 'Stock operations are restricted to on-site supervisors.');
+        return;
+      }
+      if(!currentInspectSlotId) return;
+
+      const sku = (document.getElementById('transSkuSelect') || {}).value;
+      const targetSlotId = (document.getElementById('transTargetSlot') || {}).value;
+      const qty = Number((document.getElementById('transQty') || {}).value) || 1;
+
+      if(!sku){
+        showTransferAlert('bad', 'Please select an SKU to transfer.');
+        return;
+      }
+      if(!targetSlotId){
+        showTransferAlert('bad', 'Please choose a destination slot.');
+        return;
+      }
+
+      if(btnConfirm){
+        btnConfirm.disabled = true;
+        btnConfirm.textContent = 'Relocating stock...';
+      }
+
+      try{
+        const url = typeof getApiUrl === 'function' ? getApiUrl('/api/warehouse/transfer') : '/api/warehouse/transfer';
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            warehouseId: WAREHOUSE.id,
+            fromSlotId: currentInspectSlotId,
+            toSlotId: targetSlotId,
+            sku,
+            quantity: qty
+          })
+        });
+
+        const data = await res.json();
+        if(res.ok && data.success){
+          showTransferAlert('good', `✔ ${data.message || 'Stock successfully relocated!'}`);
+          // Sync live state from cloud
+          await syncFromCloud(WAREHOUSE.id);
+          renderAll();
+          // Update the inspector with the new state
+          setTimeout(() => {
+            openSlotInspector(currentInspectSlotId);
+            if(btnConfirm){
+              btnConfirm.disabled = false;
+              btnConfirm.textContent = '⇄ Execute Stock Relocation';
+            }
+          }, 700);
+        } else {
+          showTransferAlert('bad', `✕ ${data.message || 'Transfer failed.'}`);
+          if(btnConfirm){
+            btnConfirm.disabled = false;
+            btnConfirm.textContent = '⇄ Execute Stock Relocation';
+          }
+        }
+      }catch(err){
+        showTransferAlert('bad', `✕ Network error: ${err.message}`);
+        if(btnConfirm){
+          btnConfirm.disabled = false;
+          btnConfirm.textContent = '⇄ Execute Stock Relocation';
+        }
+      }
+    });
+  }
+
+  // Quick Pick Button
+  if(btnQuickPick){
+    btnQuickPick.addEventListener('click', async function(){
+      if(isCompanyAdminView()){
+        showTransferAlert('bad', 'Stock picking is restricted to on-site supervisors.');
+        return;
+      }
+      if(!currentInspectSlotId) return;
+      const sku = (document.getElementById('transSkuSelect') || {}).value;
+      const qty = Number((document.getElementById('transQty') || {}).value) || 1;
+
+      if(!sku){
+        showTransferAlert('bad', 'Please select an SKU to pick.');
+        return;
+      }
+
+      if(!confirm(`Pick and remove ${qty} unit(s) of ${sku} from ${currentInspectSlotId}?`)) return;
+
+      btnQuickPick.disabled = true;
+      btnQuickPick.textContent = 'Picking...';
+
+      try{
+        const url = typeof getApiUrl === 'function' ? getApiUrl('/api/warehouse/remove') : '/api/warehouse/remove';
+        const res = await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            warehouseId: WAREHOUSE.id,
+            slotId: currentInspectSlotId,
+            sku,
+            quantity: qty
+          })
+        });
+
+        const data = await res.json();
+        if(res.ok && data.success){
+          showTransferAlert('good', `✔ Picked ${data.removed || qty} unit(s) of ${sku} from ${currentInspectSlotId}`);
+          await syncFromCloud(WAREHOUSE.id);
+          renderAll();
+          setTimeout(() => {
+            openSlotInspector(currentInspectSlotId);
+            btnQuickPick.disabled = false;
+            btnQuickPick.textContent = '📤 Quick Pick SKU';
+          }, 700);
+        } else {
+          showTransferAlert('bad', `✕ ${data.message || 'Pick failed.'}`);
+          btnQuickPick.disabled = false;
+          btnQuickPick.textContent = '📤 Quick Pick SKU';
+        }
+      }catch(err){
+        showTransferAlert('bad', `✕ Error: ${err.message}`);
+        btnQuickPick.disabled = false;
+        btnQuickPick.textContent = '📤 Quick Pick SKU';
+      }
+    });
+  }
+
+  function showTransferAlert(type, msg){
+    if(!feedback) return;
+    feedback.hidden = false;
+    feedback.className = `transfer-alert ${type}`;
+    feedback.textContent = msg;
+  }
+}
