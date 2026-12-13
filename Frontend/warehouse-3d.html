@@ -479,3 +479,54 @@
     }
   }
 </style>
+</head>
+<body>
+
+<div class="studio-layout">
+  <!-- 1. Top Application Bar -->
+  <header class="top-bar">
+    <div class="top-left">
+      <div class="brand-sq">N</div>
+      <div class="brand-title">
+        NEXVAULT
+        <span class="breadcrumb-sep">/</span>
+        <span id="whName">Warehouse in 3D</span>
+      </div>
+      <span class="warehouse-pill" id="whBadge">WH-MOH</span>
+    </div>
+
+    <!-- Live Floor Telemetry Stats -->
+    <div class="top-stats">
+      <div class="top-stat-item">
+        <span class="val" id="statCap">—%</span>
+        <span class="lbl">Capacity</span>
+      </div>
+      <div class="top-stat-item">
+        <span class="val" id="statSlots">—</span>
+        <span class="lbl">Slots</span>
+      </div>
+      <div class="top-stat-item">
+        <span class="val" id="statEmpty">—</span>
+        <span class="lbl">Empty</span>
+      </div>
+      <div class="top-stat-item">
+        <span class="val" id="statLitres">— L</span>
+        <span class="lbl">Volume</span>
+      </div>
+    </div>
+
+    <!-- Top Right Action Controls -->
+    <div class="top-right">
+      <button class="btn-bar export-csv" id="btnExportCSV" type="button" title="Download warehouse inventory manifest spreadsheet">
+        📥 <span class="csv-txt">Export </span>CSV
+      </button>
+
+      <button class="btn-bar" id="btnSync" type="button" title="Re-fetch live floor allocations">
+        <span id="syncIco">⟳</span> Sync
+      </button>
+
+      <a class="btn-bar primary" href="warehouse-floor.html" title="Return to 2D operational floor plan">
+        ← Floor Plan
+      </a>
+    </div>
+  </header>
