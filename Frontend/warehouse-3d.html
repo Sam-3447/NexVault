@@ -367,3 +367,115 @@
     padding: 4px 10px;
     border-radius: 6px;
   }
+  .shortcuts-hint kbd {
+    background: #252c3c;
+    border: 1px solid #363f52;
+    padding: 1px 4px;
+    border-radius: 3px;
+    color: #fff;
+    font-family: inherit;
+  }
+
+  @media (max-width: 850px) {
+    .top-stats { display: none; }
+  }
+
+  @media (max-width: 680px) {
+    .top-bar {
+      height: auto;
+      min-height: 48px;
+      padding: 8px 12px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .top-left {
+      gap: 8px;
+    }
+    .brand-title {
+      font-size: 12px;
+    }
+    .breadcrumb-sep, #whName {
+      display: none;
+    }
+    .top-right {
+      gap: 6px;
+      margin-left: auto;
+    }
+    .btn-bar {
+      padding: 5px 8px;
+      font-size: 10px;
+      gap: 4px;
+    }
+    .btn-bar.export-csv .csv-txt {
+      display: none;
+    }
+    .shortcuts-hint {
+      display: none;
+    }
+    .floating-controls {
+      bottom: 12px;
+      width: calc(100% - 16px);
+      max-width: 440px;
+      padding: 6px 8px;
+      gap: 4px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .ctrl-sep {
+      display: none;
+    }
+    .ctrl-cluster {
+      gap: 3px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+    .btn-tool {
+      padding: 4px 7px;
+      font-size: 10px;
+    }
+    .slider-cluster {
+      gap: 4px;
+      font-size: 10px;
+    }
+    .slider-cluster input[type="range"] {
+      width: 60px;
+    }
+    .deg-box {
+      min-width: 26px;
+      font-size: 10px;
+    }
+    .telemetry-card {
+      top: 10px;
+      right: 10px;
+      left: 10px;
+      width: auto;
+      max-width: 360px;
+      margin: 0 auto;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.7);
+    }
+  }
+
+  @media (max-width: 420px) {
+    .top-bar {
+      padding: 6px 10px;
+    }
+    .warehouse-pill {
+      font-size: 10px;
+      padding: 1px 6px;
+    }
+    .btn-bar {
+      padding: 4px 6px;
+      font-size: 9.5px;
+    }
+    .btn-tool {
+      padding: 3px 6px;
+      font-size: 9.5px;
+    }
+    .slider-cluster label {
+      display: none;
+    }
+    .slider-cluster input[type="range"] {
+      width: 50px;
+    }
+  }
+</style>
