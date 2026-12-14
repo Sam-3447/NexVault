@@ -229,3 +229,105 @@ Content-Type: application/json
 
 ---
 
+## 6. Architecture
+
+```text
+                         USER
+                           |
+                           v
+                    LANDING PAGE
+                           |
+                           v
+                    ROLE SELECTION
+                           |
+                           v
+                    +--------------+
+                    | Sign In Page |
+                    +--------------+
+                           |
+                    Selected Role
+                           |
+             +-------------+-------------+
+             |             |             |
+             v             v             v
+        Company Admin  Supervisor   Platform Admin
+             |             |             |
+             v             v             v
+      Company Ledger  Warehouse    Platform Console
+      (read-only)     Select →         (approvals)
+                       Floor
+```
+
+Each destination page reads from the same shared warehouse data defined in `js/floor.js` — nothing is duplicated per role.
+
+---
+
+## 7. Authentication Flow
+
+```text
+User selects role
+       |
+       v
+Role stored / retrieved
+       |
+       v
+User opens Sign In
+       |
+       v
+Enter email + password
+       |
+       v
+Validate form
+       |
+       +----------------+
+       |                |
+    Invalid            Valid
+       |                |
+       v                v
+ Show error       POST /api/auth/login
+                        |
+                 +------+------+
+                 |             |
+               Invalid        Valid
+                 |             |
+                 v             v
+            Show error    Save JWT & Session
+                               |
+                               v
+                       Redirect by role
+```
+
+The selected role can be obtained from the URL query string or from browser storage, with `company-admin` used as the fallback role.
+
+---
+
+## 8. Role-Based Access
+
+| Role | Entry point | Destination | Purpose |
+|---|---|---|---|
+| `company-admin` | `signin.html?role=company-admin` | `company-dashboard.html` | Company-level warehouse oversight, view only |
+| `supervisor` | `signin.html?role=supervisor` | `warehouse-select.html` → `warehouse-floor.html` | Passcode-gated warehouse access, stock control |
+| `platform-admin` | `signin.html?role=platform-admin` | `platform-admin.html` | Approving companies and warehouse requests |
+
+The role is also displayed on the Sign In card so the user can see which access type was selected.
+
+---
+
+## 9. Storage & Session Architecture
+
+NEXVAULT implements a hybrid architecture: MongoDB Atlas is the persistent cloud system of record, while client storage (`localStorage` & `sessionStorage`) maintains the authenticated session and powers zero-latency cross-tab live synchronization.
+
+| Key | Purpose |
+|---|---|
+| `nexvault-jwt` | Bearer JSON Web Token for authenticated REST API requests |
+| `nexvault-session` | Currently authenticated user profile (`role`, `email`, `company`) |
+| `nexvault-role` | Role selected on the landing page / Sign In pills |
+| `nexvault-warehouse-<ID>` | Client-side cached slot map for a specific warehouse |
+| `nexvault-active-warehouse` | Which warehouse a supervisor currently has open |
+| `nexvault-unlocked` | Passcode-gate unlock state for the active warehouse |
+| `nexvault-warehouse-requests` | Queue of open/delete warehouse requests |
+| `nexvault-approved-warehouses` | Warehouses created via an approved request |
+| `nexvault-removed-warehouses` | Warehouses removed via an approved deletion |
+
+---
+
