@@ -78,3 +78,154 @@ NEXVAULT pairs a high-performance **Node.js & Express REST API** connected to **
 
 ---
 
+## 4. Technology Stack
+
+| Layer | Technology |
+|---|---|
+| **Backend Runtime** | Node.js (v18+) |
+| **Backend Framework** | Express 5 |
+| **Database** | MongoDB Atlas / Mongoose ODM |
+| **Authentication & Security** | JSON Web Tokens (`jsonwebtoken`), `bcryptjs`, `google-auth-library` |
+| **Email & Notifications** | Nodemailer (SMTP with Ethereal / production SMTP) |
+| **Frontend Structure** | HTML5 Semantic Markup |
+| **Frontend Styling** | CSS3 (Custom design system + CSS variables) |
+| **Frontend Logic** | Vanilla JavaScript (ES6+ modular code) |
+| **UI Framework** | Bootstrap 5.3.3 (auth pages only) |
+| **Fonts** | Google Fonts — Space Grotesk & Inter |
+| **Browser APIs** | Fetch API, DOM API, URLSearchParams, `storage` event, `requestAnimationFrame`, `performance.now()` |
+| **Version Control** | Git / GitHub |
+| **Deployment** | Vercel (Frontend) · Render / Railway (Backend) |
+
+---
+
+## 5. Backend REST API Endpoints
+
+The NEXVAULT server exposes **23 RESTful API endpoints** across 4 functional domains. All JSON responses adhere to a consistent `{ success: boolean, ... }` envelope format.
+
+| Domain | Base Path | Endpoints | Purpose |
+|---|---|:---:|---|
+| **System & Health** | `/` | 2 | Root service catalog & MongoDB automated health check |
+| **Authentication** | `/api/auth` | 5 | Company registration, JWT login, Google OAuth SSO & profile |
+| **Platform Administration** | `/api/admin` | 6 | Company approval queue, slot provisioning, deletions & stats |
+| **Warehouse Operations** | `/api/warehouse` | 10 | CE2 slot allocation algorithm, inventory transfers, removals & state sync |
+| **Total** | | **23** | |
+
+---
+
+### 5.1 System & Health
+
+| Method | Endpoint | Description | Access |
+|---|---|---|---|
+| `GET` | `/api` | Root status endpoint returning service metadata and catalog. | Public |
+| `GET` | `/api/health` | Automated health check reporting uptime and MongoDB connection state (`connected`, `connecting`, `disconnected`). | Public |
+
+```bash
+# Example Health Check Response
+curl http://localhost:5001/api/health
+```
+```json
+{
+  "status": "healthy",
+  "service": "NEXVAULT Backend",
+  "timestamp": "2026-10-27T15:00:00.000Z",
+  "uptimeSeconds": 1420,
+  "database": "connected"
+}
+```
+
+---
+
+### 5.2 Authentication (`/api/auth`)
+
+Manages client company registration, role-based login, Google Single Sign-On, and JWT validation.
+
+| Method | Endpoint | Description | Request Body / Parameters | Access |
+|---|---|---|---|---|
+| `POST` | `/api/auth/register` | Register a new client company account with `pending` status. | `{ companyName, contactName, workEmail, warehouseCount, password }` | Public |
+| `POST` | `/api/auth/login` | Authenticate `company-admin`, `supervisor`, or `platform-admin`; returns JWT. | `{ email, password, role }` | Public |
+| `POST` | `/api/auth/google` | Google OAuth SSO token verification and automatic onboarding. | `{ credential, role }` | Public |
+| `GET` | `/api/auth/google/client-id` | Retrieve public Google OAuth client ID for frontend button initialization. | *None* | Public |
+| `GET` | `/api/auth/me` | Fetch active user profile and authorized company details. | *Bearer Token in Authorization Header* | Private (JWT) |
+
+```bash
+# Login Example
+POST /api/auth/login
+Content-Type: application/json
+
+{
+  "email": "ops@harborbell.com",
+  "password": "warehouse123",
+  "role": "company-admin"
+}
+```
+
+---
+
+### 5.3 Platform Administration & Governance (`/api/admin`)
+
+Used by the NEXVAULT Platform Admin console ([`platform-admin.html`](file:///Users/karun/Desktop/untitled%20folder/NEXVAULT/platform-admin.html)) to govern company registrations, auto-provision facility rack maps, and maintain system queues.
+
+| Method | Endpoint | Description | Request Body / Parameters | Access |
+|---|---|---|---|---|
+| `GET` | `/api/admin/companies` | List all client company registrations across `pending`, `approved`, and `rejected` states. | *None* | Platform Admin |
+| `POST` | `/api/admin/companies/decide` | Approve or decline a company registration. Approving auto-builds 32-slot rack maps and dispatches an SMTP notification email. | `{ email, decision: "approved"\|"rejected", reason? }` | Platform Admin |
+| `PUT` | `/api/admin/companies/:identifier/decide` | Alternative path parameter endpoint to approve or reject a company. | Path `:identifier` (ID or email), Body `{ decision, reason? }` | Platform Admin |
+| `DELETE` | `/api/admin/companies/:identifier` | Permanently delete a pending or rejected company registration. | Path `:identifier` (MongoDB `_id` or email) | Platform Admin |
+| `DELETE` | `/api/admin/companies` | Alternative delete endpoint accepting identifier in request body. | `{ identifier }` or `{ email }` | Platform Admin |
+| `GET` | `/api/admin/stats` | Summary statistics of total, pending, and approved client companies. | *None* | Platform Admin |
+
+```bash
+# Company Approval Example
+POST /api/admin/companies/decide
+Content-Type: application/json
+
+{
+  "email": "ops@harborbell.com",
+  "decision": "approved"
+}
+```
+
+---
+
+### 5.4 Warehouse Operations & Optimization Engine (`/api/warehouse`)
+
+Executes inventory allocation algorithms, slot management, stock transfers, and warehouse state synchronization.
+
+| Method | Endpoint | Description | Request Body / Parameters | Access |
+|---|---|---|---|---|
+| `POST` | `/api/warehouse/allocate` | **CE2 Core Packing Algorithm**: Inbounds inventory items, evaluates dimensions, weight, fragility, and pick velocity, and allocates optimal slots. | `{ warehouseId, items: [{ sku, name, width, height, length, weight, quantity, handling, velocity }] }` | Private |
+| `POST` | `/api/warehouse/transfer` | Move inventory units from a source slot to a destination slot. | `{ warehouseId, sourceSlotId, targetSlotId, sku, quantity }` | Private |
+| `POST` | `/api/warehouse/remove` | Outbound stock removal; picks items from slot and updates capacity. | `{ warehouseId, slotId, sku, quantity }` | Private |
+| `POST` | `/api/warehouse/rename` | Update the display name of a warehouse. | `{ warehouseId, name }` | Private |
+| `POST` | `/api/warehouse/reset` | Clear all inventory units and reset warehouse slots to vacant. | `{ warehouseId }` | Private |
+| `POST` | `/api/warehouse/sync` | Persist live floor layout, rack structures, and slots from client to MongoDB Atlas. | `{ warehouseId, companyName, racks }` | Private |
+| `GET` | `/api/warehouse/company/:companyName` | Fetch all warehouses belonging to a specific company. | Path `:companyName` | Private |
+| `GET` | `/api/warehouse/slots/:warehouseId` | Retrieve live slot occupancy, volume, weight, and status for a warehouse. | Path `:warehouseId` | Private |
+| `GET` | `/api/warehouse/allocations/:warehouseId` | Query historical batch allocation audit records and placement logs. | Path `:warehouseId` | Private |
+| `GET` | `/api/warehouse/:warehouseId` | Fetch complete warehouse model including rack layout directly from MongoDB Atlas. | Path `:warehouseId` | Private |
+
+```bash
+# Allocate Stock Example
+POST /api/warehouse/allocate
+Content-Type: application/json
+
+{
+  "warehouseId": "WH-01",
+  "items": [
+    {
+      "sku": "SKU-ELEC-01",
+      "name": "Industrial Sensor",
+      "width": 20,
+      "height": 15,
+      "length": 30,
+      "weight": 5,
+      "quantity": 10,
+      "handling": "fragile",
+      "velocity": "fast"
+    }
+  ]
+}
+```
+
+---
+
