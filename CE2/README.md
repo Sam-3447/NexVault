@@ -331,3 +331,90 @@ NEXVAULT implements a hybrid architecture: MongoDB Atlas is the persistent cloud
 
 ---
 
+## 10. Default Accounts & Credentials
+
+### Platform Admin
+```text
+Email:    admin@nexvault.internal
+Password: nexvault2026
+Role:     platform-admin
+```
+
+### Sample Seeded Company
+```text
+Company:  Harbor & Bell Logistics
+Email:    ops@harborbell.com
+Password: warehouse123
+Status:   approved
+```
+
+Pre-configured demo warehouses:
+
+| ID | City | Passcode | Slots |
+|---|---|---|---|
+| `WH-01` | Manesar Hub | `1101` | 32 (Expandable) |
+| `WH-02` | Neemrana Facility | `1102` | 32 (Expandable) |
+| `WH-04` | Bhiwadi Depot | `1104` | 32 (Expandable) |
+
+---
+
+## 11. Credential Verification & Security
+
+Authentication is secured on the backend via Express and MongoDB:
+1. **Password Hashing**: Passwords are encrypted before storage using `bcryptjs` with salt rounds.
+2. **Account Status Verification**: Accounts with status `pending` or `rejected` are prevented from signing in.
+3. **JWT Generation**: Authenticated users receive a signed JWT token containing user identity and company affiliation.
+4. **Google OAuth 2.0**: Supports seamless Single Sign-On using Google Identity Services.
+
+---
+
+## 12. Sign In & Client Validation
+
+The Sign In form validates organization email and password. On submit, JavaScript prevents the default browser submission, checks both fields, and sends authentication requests to `/api/auth/login`.
+
+If validation fails: the invalid field gets an error style, the first invalid field receives focus, and the form does not submit.
+
+If validation succeeds: the button switches to a "verifying" state while credentials are authenticated against MongoDB Atlas.
+
+---
+
+## 13. Company Registration Flow
+
+```text
+Register Company → Enter Details → Validate Fields → Validate Email
+    → Check Password Length → Confirm Password Match
+    → Check Duplicate Email → Create Company (status: "pending")
+    → Save to MongoDB Atlas → Success Screen
+```
+
+| Check | Result |
+|---|---|
+| Empty field | Registration rejected |
+| Invalid email | Registration rejected |
+| Password shorter than 6 characters | Registration rejected |
+| Passwords do not match | Registration rejected |
+| Email already registered | Registration rejected |
+| All data valid | Registration accepted, status = `pending` |
+
+---
+
+## 14. Company Approval Workflow
+
+```text
+Company Registration → Pending → Platform Admin Review → Approved → Company Can Sign In
+```
+
+A `pending` company cannot sign in until a platform admin approves it from the Platform Console.
+
+---
+
+## 15. Registration Success Screen
+
+After a successful registration:
+- Displays the registered company name
+- Generates a registration reference in the format `NV-YEAR-RANDOMNUMBER` (e.g. `NV-2026-4827`)
+- Plays an animated grid-clear transition before revealing the confirmation message
+- Links back to the main site and to Sign In
+
+---
+
