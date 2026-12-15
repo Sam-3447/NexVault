@@ -1,0 +1,12 @@
+{
+  "name": "nexvault",
+  "version": "1.0.0",
+  "description": "NEXVAULT — Warehouse Management & Slot Allocation System",
+  "scripts": {
+    "start": "node Backend/server.js",
+    "dev": "nodemon Backend/server.js",
+    "test": "node Backend/scripts/test-workflow.js",
+    "db:view": "node Backend/scripts/view-db.js",
+    "db:seed": "node Backend/scripts/seed-warehouse.js"
+  }
+}
