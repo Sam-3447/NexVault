@@ -491,3 +491,103 @@ Shared conventions across all of them: rounded/square cards depending on role, t
 
 ---
 
+## 21. Responsive Design
+
+### Desktop
+```text
++-----------------------------------------------+
+| Header                                        |
++-----------------------------------------------+
+| Main content area                             |
+| (varies by page — two-column on auth pages,   |
+| grid layouts on ledger/console pages)         |
++-----------------------------------------------+
+```
+
+### Mobile
+All multi-column layouts collapse to single-column below ~900px (auth pages break slightly earlier at ~960px). The password-confirmation pair on the registration page also stacks vertically on small screens.
+
+---
+
+## 22. Accessibility & UX
+
+- Semantic form labels and correct HTML input types
+- `autocomplete` attributes set deliberately per field (including disabling it where autofill would cause UI conflicts, e.g. the numeric warehouse passcode field)
+- Error messages exposed via `role="alert"`
+- Focus automatically moves to the first invalid field on a failed validation
+- Visible keyboard focus states (`:focus-visible`) throughout
+- Reduced-motion support on every animated element
+- Disabled/loading button states during verification and submission
+
+---
+
+## 23. Folder Structure
+
+NEXVAULT follows a clean, modular full-stack architecture. The backend adopts an MVC service pattern with Express and Mongoose, while the frontend sits cleanly at the root level:
+
+```text
+NEXVAULT/
+│
+├── config/                    ← Database and external service initializers
+│   ├── db.js                  ← MongoDB Atlas connection via Mongoose
+│   └── nodemailer.js          ← SMTP email transporter configuration
+│
+├── controllers/               ← Core business logic and algorithm execution
+│   ├── adminController.js     ← Platform admin approvals, stats & company deletions
+│   ├── authController.js      ← Authentication, password comparison & JWT signing
+│   └── warehouseController.js ← Slot packing algorithm, stock transfers & removals
+│
+├── models/                    ← Mongoose schemas and data models
+│   ├── Company.js             ← Client company accounts & warehouse records
+│   ├── Slot.js                ← Warehouse physical slots, coordinates & capacities
+│   ├── Item.js                ← Cargo items stored inside slots
+│   └── Allocation.js          ← Historical placement logs & audit trail
+│
+├── routes/                    ← Express REST API endpoints
+│   ├── adminRoutes.js         ← /api/admin platform administration endpoints
+│   ├── authRoutes.js          ← /api/auth registration, login & JWT validation
+│   └── warehouseRoutes.js     ← /api/warehouse allocation, slots & state sync
+│
+├── utils/                     ← Shared utility services
+│   └── emailService.js        ← HTML email templates & SMTP mail sender
+│
+├── scripts/                   ← Standalone CLI utilities and test suites
+│   ├── test-workflow.js       ← End-to-end governance lifecycle test (npm test)
+│   └── seed-warehouse.js      ← Initial database seed script (npm run db:seed)
+│
+├── css/                       ← Modular UI styling
+│   ├── styles.css             ← Landing page
+│   ├── sigin.css              ← Sign In / Sign Up
+│   ├── floor.css              ← Warehouse floor & 3D view
+│   ├── admin.css              ← Company ledger
+│   └── platform.css           ← Platform console
+│
+├── js/                        ← Frontend client scripts
+│   ├── api-config.js          ← Dynamic backend API base URL resolver
+│   ├── script.js              ← Landing page interactions
+│   ├── sigin.js               ← MongoDB auth integration & session setup
+│   ├── floor.js               ← Slot allocation engine & live sync
+│   ├── select.js              ← Warehouse picker (supervisor)
+│   ├── admin.js               ← Company ledger dashboard
+│   └── platform.js            ← Platform admin console & deletion controls
+│
+├── index.html                 ← Landing page
+├── signin.html                ← Role-based sign-in
+├── signup.html                ← Company registration
+├── warehouse-select.html      ← Facility picker for supervisors
+├── warehouse-floor.html       ← Live physical slot map & inventory controls
+├── warehouse-3d.html          ← 3D isometric warehouse visualization
+├── company-dashboard.html     ← Company admin governance ledger
+├── platform-admin.html        ← Platform admin internal console
+├── server.js                  ← Express server entry point
+└── README.md
+```
+
+**Load order matters** — `floor.js` must load before any page-specific script that depends on it:
+```html
+<script src="js/floor.js"></script>
+<script src="js/admin.js"></script>
+```
+
+---
+
