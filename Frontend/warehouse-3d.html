@@ -530,3 +530,84 @@
       </a>
     </div>
   </header>
+
+  <!-- 2. Full 3D Viewport Studio -->
+  <div class="stage-wrap viewport-studio" id="stageWrap3D">
+    <div class="stage" id="stage3d"></div>
+
+    <!-- Floating Slot Inspection Popover (Top Right) -->
+    <div class="telemetry-card hidden" id="slotCard">
+      <div class="tel-head">
+        <span class="tel-slot-id" id="cardSlotId">A-1-1</span>
+        <span class="tel-status-badge vacant" id="cardSlotBadge">Empty</span>
+        <button id="cardCloseBtn" type="button" style="background:none; border:none; color:var(--text-muted); font-size:14px; cursor:pointer; padding:0 4px; line-height:1;" aria-label="Close">✕</button>
+      </div>
+      <div class="tel-meta-row" id="cardSlotMeta">
+        Rack A · Bay 1 · Level 1 · Fast Pick
+      </div>
+
+      <div class="tel-bar-group">
+        <div class="tel-bar-header">
+          <span>Volume Fill:</span>
+          <b id="cardFillVal">0% (0 / 500 L)</b>
+        </div>
+        <div class="tel-bar-track">
+          <div class="tel-bar-fill" id="cardFillBar" style="width:0%;"></div>
+        </div>
+      </div>
+
+      <div class="tel-bar-group">
+        <div class="tel-bar-header">
+          <span>Weight Load:</span>
+          <b id="cardWeightVal">0 / 60 kg</b>
+        </div>
+        <div class="tel-bar-track">
+          <div class="tel-bar-fill" id="cardWeightBar" style="width:0%; background:#16a34a;"></div>
+        </div>
+      </div>
+
+      <div class="tel-items-box" id="cardItems">
+        Position is open for inbound stock.
+      </div>
+    </div>
+
+    <!-- Bottom Left Shortcuts Guide -->
+    <div class="shortcuts-hint">
+      <span>🖱 Drag to orbit · ⚙ Scroll to zoom · <kbd>Space</kbd> 360° spin · <kbd>1-4</kbd> Presets · <kbd>R</kbd> Reset</span>
+    </div>
+
+    <!-- 3. Minimalist Floating Controls (Bottom Center) -->
+    <div class="floating-controls">
+      <!-- Camera Angle Presets -->
+      <div class="ctrl-cluster">
+        <button class="btn-tool active" id="btnReset3D" type="button" title="Isometric 3D View (1)">Isometric</button>
+        <button class="btn-tool" id="btnTop3D" type="button" title="Top Plan View (2)">Top</button>
+        <button class="btn-tool" id="btnSide3D" type="button" title="Side Profile View (3)">Side</button>
+        <button class="btn-tool" id="btnFront3D" type="button" title="Front Dock View (4)">Front</button>
+      </div>
+
+      <div class="ctrl-sep"></div>
+
+      <!-- Turntable Spin & Degree Slider -->
+      <div class="ctrl-cluster">
+        <button class="btn-tool" id="btnAutoRotate360" type="button" title="Continuous 360° Turntable Spin (Space)">
+          <span class="spin-ico">⟳</span> Auto 360°
+        </button>
+        <div class="slider-cluster">
+          <label for="rot360Slider">Angle:</label>
+          <input type="range" id="rot360Slider" min="0" max="360" value="328" step="1">
+          <span class="deg-box" id="rot360Val">328°</span>
+        </div>
+      </div>
+
+      <div class="ctrl-sep"></div>
+
+      <!-- Zoom Controls -->
+      <div class="ctrl-cluster">
+        <button class="btn-tool" id="btnZoomOut" type="button" title="Zoom Out (−)">−</button>
+        <button class="btn-tool" id="btnZoomReset" type="button" title="Reset Viewport (R)"><span id="zoomLevel">100%</span></button>
+        <button class="btn-tool" id="btnZoomIn" type="button" title="Zoom In (+)">+</button>
+      </div>
+    </div>
+  </div>
+</div>
