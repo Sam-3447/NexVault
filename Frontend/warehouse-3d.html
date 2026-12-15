@@ -719,3 +719,116 @@ function initHoverCard(){
       sFillBar.style.width = fill + '%';
       sFillBar.style.background = fill >= 85 ? '#dc2626' : fill >= 40 ? '#2563eb' : '#16a34a';
     }
+
+    const wtPerc = Math.min(100, Math.round((usedKg / maxKg) * 100));
+    if(sWeightVal) sWeightVal.textContent = `${usedKg} / ${maxKg} kg (${wtPerc}%)`;
+    if(sWeightBar) sWeightBar.style.width = wtPerc + '%';
+
+    if(sBadge){
+      if(slot.units.length === 0){
+        sBadge.className = 'tel-status-badge vacant';
+        sBadge.textContent = 'Empty';
+      }else if(fill >= 85){
+        sBadge.className = 'tel-status-badge congested';
+        sBadge.textContent = `${fill}% Congested`;
+      }else{
+        sBadge.className = 'tel-status-badge occupied';
+        sBadge.textContent = `${fill}% Full`;
+      }
+    }
+
+    if(sItems){
+      if(slot.units.length === 0){
+        sItems.innerHTML = '<span style="color:#16a34a;">● Position is empty and ready for inbound putaway.</span>';
+      }else{
+        const counts = {};
+        slot.units.forEach(u => {
+          counts[u.sku] = counts[u.sku] || { count: 0, weight: u.weight };
+          counts[u.sku].count++;
+        });
+        sItems.innerHTML = Object.keys(counts).map(sku => {
+          const it = counts[sku];
+          return `<div style="display:flex; justify-content:space-between; margin-bottom:2px;">
+            <b>${sku}</b>
+            <span style="color:#94a3b8;">${it.count} units · ${it.weight * it.count} kg</span>
+          </div>`;
+        }).join('');
+      }
+    }
+
+    if(card) card.classList.remove('hidden');
+  }
+
+  window.populateCard = populateCard;
+
+  document.querySelectorAll('.box3').forEach(box => {
+    box.addEventListener('mouseenter', function(){
+      populateCard(box.getAttribute('data-slot'));
+    });
+
+    box.addEventListener('mouseleave', function(){
+      // On non-touch screens, hide on mouse leave
+      if(window.matchMedia('(hover: hover)').matches && card){
+        card.classList.add('hidden');
+      }
+    });
+
+    box.addEventListener('click', function(e){
+      e.stopPropagation();
+      populateCard(box.getAttribute('data-slot'));
+    });
+  });
+
+  document.addEventListener('click', function(e){
+    if(card && !card.contains(e.target) && !e.target.closest('.box3')){
+      card.classList.add('hidden');
+    }
+  });
+}
+
+function initCSVExport(){
+  const btn = document.getElementById('btnExportCSV');
+  if(!btn) return;
+
+  btn.addEventListener('click', function(){
+    const rows = [
+      ['Warehouse ID', 'Rack ID', 'Zone', 'Slot Code', 'Bay', 'Level', 'Fill %', 'Capacity (L)', 'Used (L)', 'Max Weight (kg)', 'Current Weight (kg)', 'SKUs Stored']
+    ];
+
+    allSlots(WAREHOUSE).forEach(entry => {
+      const s = entry.slot;
+      const r = entry.rack;
+      const fill = slotFill(s);
+      const usedKg = Math.round(usedWeight(s));
+      const usedVol = Math.round(usedVolume(s));
+      const skus = (s.units || []).map(u => u.sku).join('; ');
+
+      rows.push([
+        WAREHOUSE.id,
+        r.id,
+        r.zone,
+        s.id,
+        s.bay,
+        s.level,
+        fill + '%',
+        s.maxVolume,
+        usedVol,
+        s.maxWeight,
+        usedKg,
+        `"${skus}"`
+      ]);
+    });
+
+    const csvContent = 'data:text/csv;charset=utf-8,' + rows.map(e => e.join(',')).join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `NEXVAULT_${WAREHOUSE.id}_Inventory_Manifest.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  });
+}
+</script>
+</body>
+</html>
