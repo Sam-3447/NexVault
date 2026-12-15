@@ -906,3 +906,103 @@ Examples:
 - `/api/warehouse/slots/WH-MOH`
 - `/api/warehouse/allocations/WH-MOH`
 
+### Warehouse API — Stock Operations
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/warehouse/allocate` | Allocates incoming stock to suitable slots using the server-side allocation algorithm. |
+| `POST` | `/api/warehouse/remove` | Removes a quantity of an SKU from a specific slot. |
+| `POST` | `/api/warehouse/transfer` | Moves stock between slots, checking destination capacity and constraints. |
+| `POST` | `/api/warehouse/rename` | Changes a warehouse name and optionally its city. |
+| `POST` | `/api/warehouse/sync` | Synchronizes rack and slot state from the frontend to MongoDB. |
+| `POST` | `/api/warehouse/reset` | Resets every slot in a warehouse to vacant and clears stored units. |
+
+**Allocate stock — `POST /api/warehouse/allocate`**
+```json
+{
+  "warehouseId": "WH-MOH",
+  "companyName": "Demo Logistics",
+  "item": {
+    "sku": "DEMO-API-001",
+    "name": "Storage Box",
+    "l": 30,
+    "w": 20,
+    "h": 10,
+    "weight": 5,
+    "velocity": "fast",
+    "fragile": false,
+    "qty": 2
+  }
+}
+```
+
+**Remove stock — `POST /api/warehouse/remove`**
+```json
+{
+  "warehouseId": "WH-MOH",
+  "slotId": "A-01-1",
+  "sku": "DEMO-API-001",
+  "quantity": 1
+}
+```
+
+**Transfer stock — `POST /api/warehouse/transfer`**
+```json
+{
+  "warehouseId": "WH-MOH",
+  "fromSlotId": "A-01-1",
+  "toSlotId": "B-01-1",
+  "sku": "DEMO-API-001",
+  "quantity": 1
+}
+```
+
+**Rename warehouse — `POST /api/warehouse/rename`**
+```json
+{
+  "warehouseId": "WH-MOH",
+  "newName": "Central Warehouse",
+  "newCity": "Chandigarh"
+}
+```
+
+**Sync warehouse — `POST /api/warehouse/sync`**
+```json
+{
+  "warehouseId": "WH-MOH",
+  "companyName": "Demo Logistics",
+  "racks": [
+    {
+      "id": "A",
+      "name": "Rack A",
+      "zone": "General store",
+      "distanceFromDock": 1,
+      "slots": [
+        {
+          "id": "A-01-1",
+          "maxVolume": 800,
+          "maxWeight": 400,
+          "units": []
+        }
+      ]
+    }
+  ]
+}
+```
+
+**Reset warehouse — `POST /api/warehouse/reset`**
+```json
+{
+  "warehouseId": "WH-MOH"
+}
+```
+
+### API Testing and Safety Notes
+
+- Use test company details and a unique demo SKU such as `DEMO-API-001`.
+- Allocation, removal, transfer, sync, reset, company-decision, and `DELETE` requests can modify live records.
+- **Destructive operation:** do not call `/api/warehouse/reset` against production unless you intend to clear all stored stock in that warehouse.
+- `GET /api/auth/me` requires a JWT Bearer token.
+- Google sign-in requires a real Google ID token.
+- Do not assume the platform-admin routes are protected unless server-side authorization has been implemented and deployed. The endpoint reference specifically warns that the current admin routes may not have platform-admin authentication.
+- If the company `DELETE` endpoint fails on the live service, confirm that the change is on `main` and that Render has deployed the latest commit.
