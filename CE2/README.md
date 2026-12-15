@@ -591,3 +591,74 @@ NEXVAULT/
 
 ---
 
+## 24. Cross-Tab Live Sync
+
+The company ledger and platform console listen for the browser's native `storage` event, which fires in *other* tabs whenever LocalStorage changes in *one* tab. This is how a supervisor placing stock on the floor page instantly updates the company admin's utilization numbers in a different tab without polling.
+
+---
+
+## 25. Security & Authentication Architecture
+
+NEXVAULT implements industry-standard security safeguards:
+- **Password Encryption**: All passwords hashed using `bcryptjs` before persisting to MongoDB Atlas.
+- **Stateless Authorization**: JSON Web Tokens (JWT) signed with secret keys, verified on protected endpoints.
+- **Role-Based Access Control (RBAC)**: Enforces boundaries between `platform-admin`, `company-admin`, and `supervisor`.
+- **Sanitized Deletions**: Platform Admin can only delete pending or declined companies; companies with live warehouses are protected against accidental deletion.
+- **CORS Protection**: Whitelisted origin handling in Express for local and production Vercel/Render deployments.
+
+---
+
+## 26. How to Run
+
+### Prerequisites
+- [Node.js](https://nodejs.org/) (v18.0.0 or higher)
+- [MongoDB Atlas](https://www.mongodb.com/atlas) connection URI (or local MongoDB)
+
+### Installation & Local Setup
+
+1. **Clone the repository**:
+   ```bash
+   git clone https://github.com/Sam-3447/Warehouse-Slot-Allocation-Packing-Optimizer.git
+   cd Warehouse-Slot-Allocation-Packing-Optimizer
+   ```
+
+2. **Install dependencies**:
+   ```bash
+   npm install
+   ```
+
+3. **Configure Environment Variables**:
+   Create a `.env` file in the root directory:
+   ```env
+   PORT=5001
+   MONGODB_URI=mongodb+srv://<username>:<password>@cluster0.mongodb.net/nexvault?retryWrites=true&w=majority
+   JWT_SECRET=your_jwt_secret_key_here
+   PLATFORM_ADMIN_EMAIL=admin@nexvault.internal
+   PLATFORM_ADMIN_PASSWORD=nexvault2026
+   FRONTEND_URL=http://localhost:5001
+   SMTP_HOST=smtp.ethereal.email
+   SMTP_PORT=587
+   SMTP_USER=your_user
+   SMTP_PASS=your_pass
+   ```
+
+4. **Seed Initial Database (Optional)**:
+   ```bash
+   npm run db:seed
+   ```
+
+5. **Run the Development Server**:
+   ```bash
+   npm run dev
+   # or
+   npm start
+   ```
+   Open `http://localhost:5001` in your browser.
+
+6. **Run Automated End-to-End Tests**:
+   ```bash
+   npm test
+   ```
+
+---
+
