@@ -805,3 +805,104 @@ PLATFORM-LEVEL APPROVAL WORKFLOW (COMPANIES + WAREHOUSES)
 
 ---
 
+## 31. Backend API Reference
+
+NEXVAULT's backend API is hosted at:
+
+**Base URL:** `https://nexvault-backend.onrender.com`
+
+Use these endpoints in Thunder Client or another API client. For requests with JSON payloads, set `Content-Type: application/json` and select **Body → JSON**. Replace placeholders such as `COMPANY_IDENTIFIER`, `COMPANY_NAME`, and `WAREHOUSE_ID` with actual values. URL-encode company names that contain spaces.
+
+### General API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/health` | Checks whether the backend is running and reports the MongoDB connection state. |
+| `GET` | `/api` | Returns the API name, version, status, and available API groups. |
+
+### Authentication API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `POST` | `/api/auth/register` | Registers a company with `pending` status. |
+| `POST` | `/api/auth/login` | Checks credentials and returns a JWT when login succeeds. |
+| `POST` | `/api/auth/google` | Verifies a Google sign-in credential; requires a real Google ID token. |
+| `GET` | `/api/auth/google/client-id` | Returns the Google OAuth client ID configured on the backend. |
+| `GET` | `/api/auth/me` | Returns the profile for the authenticated user. Requires `Authorization: Bearer YOUR_JWT_TOKEN`. |
+
+**Register company — `POST /api/auth/register`**
+```json
+{
+  "companyName": "Demo Logistics",
+  "contactName": "Test User",
+  "workEmail": "demo@example.com",
+  "warehouseCount": 2,
+  "password": "DemoPass123"
+}
+```
+
+**Login — `POST /api/auth/login`**
+```json
+{
+  "email": "demo@example.com",
+  "password": "DemoPass123",
+  "role": "company-admin"
+}
+```
+
+**Google sign-in — `POST /api/auth/google`**
+```json
+{
+  "credential": "GOOGLE_ID_TOKEN",
+  "role": "company-admin",
+  "requestedWarehouses": 1,
+  "companyName": "Demo Logistics"
+}
+```
+
+Use a new test email when registering. A placeholder Google token will not authenticate.
+
+### Platform Admin API
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/admin/companies` | Lists company registrations and their statuses (`pending`, `approved`, `rejected`). |
+| `POST` | `/api/admin/companies/decide` | Approves or rejects a company registration. Approval creates company warehouse/slot records. |
+| `PUT` | `/api/admin/companies/COMPANY_IDENTIFIER/decide` | Updates a company decision. Replace the identifier with the company's email or MongoDB ID. |
+| `DELETE` | `/api/admin/companies/COMPANY_IDENTIFIER` | Deletes a pending/rejected registration if it has no warehouse records. |
+| `GET` | `/api/admin/stats` | Returns total, pending, and approved company counts. |
+
+**Decide company — `POST /api/admin/companies/decide`**
+```json
+{
+  "email": "demo@example.com",
+  "decision": "approved"
+}
+```
+
+For rejection, use `"decision": "rejected"` and optionally include `"reason"`.
+
+**Update company decision — `PUT /api/admin/companies/COMPANY_IDENTIFIER/decide`**
+```json
+{
+  "decision": "approved"
+}
+```
+
+The `DELETE` endpoint does not require a request body. Use it only with a disposable test registration and verify that the route has been merged and deployed before testing.
+
+### Warehouse API — Read Data
+
+| Method | Endpoint | Description |
+|---|---|---|
+| `GET` | `/api/warehouse/company/COMPANY_NAME` | Returns warehouses belonging to a company. |
+| `GET` | `/api/warehouse/WAREHOUSE_ID` | Returns the warehouse floor model, including racks and slots. |
+| `GET` | `/api/warehouse/slots/WAREHOUSE_ID` | Returns warehouse slots, capacity, and occupancy. |
+| `GET` | `/api/warehouse/allocations/WAREHOUSE_ID` | Returns recent allocation history for a warehouse. |
+
+Examples:
+- `/api/warehouse/company/Demo%20Logistics`
+- `/api/warehouse/WH-MOH`
+- `/api/warehouse/slots/WH-MOH`
+- `/api/warehouse/allocations/WH-MOH`
+
