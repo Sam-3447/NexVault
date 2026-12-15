@@ -418,3 +418,76 @@ After a successful registration:
 
 ---
 
+## 16. Warehouse Floor & Slot Allocation Engine
+
+This is the core of the project, implemented in `js/floor.js` and supported by `/api/warehouse/allocate` in `warehouseController.js`.
+
+### How a unit gets placed
+1. Incoming stock (dimensions, weight, quantity, pick velocity, fragile flag) is expanded into individual units.
+2. Each unit is checked against every slot's remaining volume and weight capacity.
+3. Fragile items are isolated — they only go into a slot of their own.
+4. Remaining valid slots are ranked by matching pick velocity to distance from the dock: fast movers are pushed toward slots near the dock, slow movers toward slots deep in the warehouse.
+5. If nothing fits, the unit is placed into a **waiting-for-space** queue instead of failing outright.
+
+### Removing stock
+Freeing a slot automatically triggers `runReallocation()`, which retries every unit sitting in the waiting queue against the newly available space.
+
+### The Optimizer
+Recalculated from the live slot map on every change — nothing is hardcoded. It runs four checks:
+
+| Check | What it flags |
+|---|---|
+| Rack pressure | Any rack over 90% full, with the nearest rack that still has room |
+| Overfill | Any slot over 92% full, grouped per rack |
+| Waiting units | Stock that couldn't be placed, retried automatically once space frees |
+| Travel time | Fast movers sitting far from the dock while a nearer slot could accept them |
+
+### Reports
+Zone-level utilization (racks grouped and ordered by distance from the dock) plus a running activity log of every placement, removal, and reallocation.
+
+---
+
+## 17. Company Ledger
+
+`company-dashboard.html` / `js/admin.js` give a company admin a **read-only** view across every warehouse their company runs.
+
+- Every figure (utilization, occupied slots, units waiting) is summed live from each warehouse's own slot map — there is no separate copy of the data.
+- Company admins can file two kinds of requests to the platform team: **add a warehouse** or **remove a warehouse**. Neither action happens instantly; both stay `pending` until the platform admin decides.
+- The `storage` event keeps this page updated automatically the moment a supervisor changes stock on the floor page, even in a different browser tab.
+
+---
+
+## 18. Platform Console
+
+`platform-admin.html` / `js/platform.js` is the internal governance tool for the NEXVAULT team:
+
+- **Company queue** — approve, decline, or delete new registrations. A declined or still-pending company cannot sign in.
+- **Warehouse request queue** — approving an *addition* request actually builds a new rack plan, generates a passcode, and adds the site to `WAREHOUSE_DIRECTORY`, so it immediately appears in the company's ledger and the supervisor's warehouse picker. Approving a *removal* request takes the site out of the directory.
+- **Request & Account Deletion** — interactive **Delete** button allowing platform admins to permanently delete pending or declined company accounts and warehouse requests.
+- **All Sites table** — a read-only list of every warehouse running on the platform, across every client company.
+
+---
+
+## 19. Warehouse Utilization Animation
+
+Slot cards on the auth pages carry a target percentage:
+```html
+<div class="scard" data-target="92">
+```
+JavaScript reads it via `card.dataset.target` and animates the percentage and bar fill using `setTimeout()`, `performance.now()`, `requestAnimationFrame()`, and an easing function — creating a live-feeling warehouse visualization on page load. This respects `prefers-reduced-motion`.
+
+---
+
+## 20. UI Design
+
+Each role has a distinct visual language, all sharing the same underlying conventions:
+
+- **Auth pages** — cream background, off-white cards, terracotta accent, Space Grotesk headings, Inter body text, graph-paper background.
+- **Company ledger** — warm paper theme, Georgia serif typography.
+- **Platform console** — plainer, darker, internal-tool aesthetic, Arial/system sans-serif.
+- **Warehouse floor** — neutral cream workspace theme matching the auth pages' tone.
+
+Shared conventions across all of them: rounded/square cards depending on role, thin borders, minimal shadows, and a dedicated `:focus-visible` state for keyboard navigation.
+
+---
+
