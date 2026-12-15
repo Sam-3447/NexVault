@@ -662,3 +662,95 @@ NEXVAULT implements industry-standard security safeguards:
 
 ---
 
+## 27. Application Flow
+
+```text
+Landing Page
+     |
+     +-------------------+
+     |                   |
+     v                   v
+   Sign In          Register Company
+     |                   |
+     v                   v
+Role Selection      Registration Form → Validation → Pending → Success Screen
+     |
+     v
+Credentials → Verification → Create Session
+     |
+     +----------------+----------------+
+     v                v                v
+Company Ledger   Warehouse Picker  Platform Console
+(view-only)       → Passcode →         (approvals)
+                    Floor
+```
+
+---
+
+## 28. Application Flow Screenshots
+
+The screenshots below follow the main user journey through NEXVAULT, from the landing page and authentication to warehouse operations, company oversight, and platform administration.
+
+### 28.1 Landing & Authentication
+
+| Step | Screen |
+|---|---|
+| 1 | **Landing Page — Light Theme** |
+| 2 | **Landing Page — Dark Theme** |
+| 3 | **How It Works** |
+| 4 | **Role Selection** |
+| 5 | **Company Registration** |
+| 6 | **Unified Role-Based Sign In & Google SSO** |
+
+![Landing page — light theme](screenshots/01-landing-light.png)
+
+![Landing page — dark theme](screenshots/02-landing-dark.png)
+
+![How It Works](screenshots/03-how-it-works.png)
+
+![Role selection](screenshots/04-role-selection.png)
+
+![Company registration](screenshots/05-company-registration.png)
+
+![Unified Role-Based Sign In & Google SSO](screenshots/24-unified-signin-google.png)
+
+### 28.2 Supervisor / Warehouse Flow
+
+**Supervisor → Select Warehouse → Enter Passcode → Warehouse Floor (32 Slots) → Live Inventory**
+
+![Warehouse selection](screenshots/09-warehouse-selection.png)
+
+![Warehouse passcode](screenshots/10-warehouse-passcode.png)
+
+![Warehouse Floor — Live Supervisor Console](screenshots/20-warehouse-floor-supervisor.png)
+
+![Warehouse Floor — Company Admin Read-Only View](screenshots/18-warehouse-floor-admin.png)
+
+### 28.3 Company Admin Flow
+
+**Company Admin → Multi-Facility Ledger → Provisioning Queue**
+
+![Multi-Facility Warehouse Oversight Ledger](screenshots/23-company-ledger-oversight.png)
+
+![Capacity Requisitions Provisioning Queue](screenshots/21-company-ledger-provisioning.png)
+
+### 28.4 Platform Admin Flow
+
+**Platform Admin → Warehouse Requests / Companies / All Sites**
+
+![Platform warehouse requests](screenshots/15-platform-warehouse-requests.png)
+
+![Platform companies](screenshots/16-platform-companies.png)
+
+![Platform all sites](screenshots/17-platform-all-sites.png)
+
+### 28.5 3D Spatial Visualization
+
+**Interactive 360° Isometric Physical Rack Geometry & Real-time Slot Occupancy**
+
+![Embedded 3D Spatial View Tab](screenshots/19-3d-spatial-view-tab.png)
+
+![Full Window 3D Warehouse Visualization](screenshots/22-warehouse-3d-fullscreen.png)
+
+---
+
