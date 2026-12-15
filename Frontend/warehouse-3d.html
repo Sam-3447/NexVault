@@ -611,3 +611,111 @@
     </div>
   </div>
 </div>
+
+<script src="js/api-config.js"></script>
+<script src="js/floor.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async function(){
+  const activeId = activeWarehouseId() || 'WH-MOH';
+  WAREHOUSE = loadWarehouse(activeId);
+  const info = warehouseInfo(activeId);
+
+  // Set titles
+  const nameEl = document.getElementById('whName');
+  const badgeEl = document.getElementById('whBadge');
+  if(nameEl) nameEl.textContent = (info ? info.name : WAREHOUSE.name);
+  if(badgeEl) badgeEl.textContent = activeId;
+
+  // Preserve admin view mode on return link if arriving from company admin
+  const returnLink = document.querySelector('a[href="warehouse-floor.html"]');
+  if(returnLink){
+    const isAdm = (typeof isCompanyAdminView === 'function' && isCompanyAdminView()) ||
+                  sessionStorage.getItem('nexvault-admin-view') === 'true' ||
+                  new URLSearchParams(window.location.search).get('view') === 'admin';
+    if(isAdm){
+      returnLink.href = 'warehouse-floor.html?view=admin';
+    }
+  }
+
+  // Render Initial Stats & 3D Model
+  updateHeaderStats();
+  render3D();
+  init3DRotation();
+  initHoverCard();
+  initCSVExport();
+
+  // Asynchronously synchronize live state directly from MongoDB Atlas Cloud
+  await syncFromCloud(activeId);
+  render3D();
+  updateHeaderStats();
+
+  // Sync Button with MongoDB Atlas
+  const syncBtn = document.getElementById('btnSync');
+  const syncIco = document.getElementById('syncIco');
+  if(syncBtn){
+    syncBtn.addEventListener('click', async function(){
+      if(syncIco) syncIco.style.transform = 'rotate(360deg)';
+      syncBtn.textContent = 'Syncing...';
+      await syncFromCloud(activeId);
+      render3D();
+      updateHeaderStats();
+      syncBtn.textContent = '✓ Synced with Cloud';
+      setTimeout(() => { syncBtn.innerHTML = '<span id="syncIco">⟳</span> Sync'; }, 1200);
+    });
+  }
+});
+
+function updateHeaderStats(){
+  const stats = warehouseStats(WAREHOUSE);
+  const capEl = document.getElementById('statCap');
+  const slotsEl = document.getElementById('statSlots');
+  const emptyEl = document.getElementById('statEmpty');
+  const litresEl = document.getElementById('statLitres');
+
+  if(capEl){
+    capEl.textContent = stats.capacityUsed + '%';
+    capEl.style.color = stats.capacityUsed >= 85 ? '#ef4444' : stats.capacityUsed >= 60 ? '#f59e0b' : '#38bdf8';
+  }
+  if(slotsEl) slotsEl.textContent = stats.totalSlots;
+  if(emptyEl) emptyEl.textContent = stats.emptySlots;
+  if(litresEl) litresEl.textContent = stats.usedLitres.toLocaleString() + ' L';
+}
+
+function initHoverCard(){
+  const card = document.getElementById('slotCard');
+  const closeBtn = document.getElementById('cardCloseBtn');
+  const sId = document.getElementById('cardSlotId');
+  const sBadge = document.getElementById('cardSlotBadge');
+  const sMeta = document.getElementById('cardSlotMeta');
+  const sFillVal = document.getElementById('cardFillVal');
+  const sFillBar = document.getElementById('cardFillBar');
+  const sWeightVal = document.getElementById('cardWeightVal');
+  const sWeightBar = document.getElementById('cardWeightBar');
+  const sItems = document.getElementById('cardItems');
+
+  if(closeBtn){
+    closeBtn.addEventListener('click', function(e){
+      e.stopPropagation();
+      if(card) card.classList.add('hidden');
+    });
+  }
+
+  function populateCard(slotId){
+    const target = allSlots(WAREHOUSE).find(s => s.slot.id === slotId);
+    if(!target) return;
+
+    const slot = target.slot;
+    const fill = slotFill(slot);
+    const usedKg = Math.round(usedWeight(slot));
+    const maxKg = slot.maxWeight;
+    const usedVol = Math.round(usedVolume(slot));
+    const maxVol = slot.maxVolume;
+
+    if(sId) sId.textContent = slot.id;
+    if(sMeta) sMeta.textContent = `${target.rack.name} · Bay ${slot.bay} · Level ${slot.level} (${target.rack.zone})`;
+
+    if(sFillVal) sFillVal.textContent = `${fill}% (${usedVol} / ${maxVol} L)`;
+    if(sFillBar){
+      sFillBar.style.width = fill + '%';
+      sFillBar.style.background = fill >= 85 ? '#dc2626' : fill >= 40 ? '#2563eb' : '#16a34a';
+    }
