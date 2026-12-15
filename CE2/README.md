@@ -754,3 +754,54 @@ The screenshots below follow the main user journey through NEXVAULT, from the la
 
 ---
 
+## 29. Git Workflow
+
+```bash
+git pull origin main
+git add .
+git commit -m "feat: implement authentication and company registration"
+git push origin main
+```
+
+| Prefix | Purpose |
+|---|---|
+| `feat:` | New feature |
+| `fix:` | Bug fix |
+| `style:` | CSS / UI changes |
+| `refactor:` | Code restructuring |
+| `docs:` | Documentation |
+| `chore:` | Maintenance |
+
+---
+
+## 30. Key Concepts Demonstrated
+
+```text
+Node.js & Express 5 → MongoDB Atlas & Mongoose Models → JWT Authentication & Bcrypt Hashing
+→ SMTP Transactional Mailer → Dynamic API Base URL Resolution → First-Fit Packing Algorithm
+→ 3D Isometric View → Cross-Tab Live Sync → Role-Based Access Control
+```
+
+---
+
+## 31. Project Scope
+
+```text
+USER ONBOARDING + AUTHENTICATION + ROLE IDENTIFICATION + SESSION CREATION
+        +
+SLOT ALLOCATION + PACKING OPTIMIZATION + LIVE OPTIMIZER FLAGS
+        +
+COMPANY-WIDE OVERSIGHT (READ-ONLY LEDGER)
+        +
+PLATFORM-LEVEL APPROVAL WORKFLOW (COMPANIES + WAREHOUSES)
+```
+
+---
+
+> **NEXVAULT — Warehouse Management & Slot Allocation System**
+>
+> *A frontend simulation of a multi-tenant warehouse platform: authentication, live slot allocation, company oversight, and platform administration — built entirely on HTML, CSS, Vanilla JavaScript, and LocalStorage.*
+
+
+---
+
